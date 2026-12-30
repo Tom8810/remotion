@@ -9,6 +9,6 @@ const { fontFamily } = loadFont('normal', {
 
 /**
  * 日本語コピー用のフォントスタック。
- * Noto Sans JP はラテン文字も持つので「GitHub」「Traceity」も同じ書体で通す。
+ * Noto Sans JP はラテン文字も持つので英単語も同じ書体で通す。
  */
 export const jpFontFamily = `${fontFamily}, "Hiragino Sans", "Yu Gothic", sans-serif`
