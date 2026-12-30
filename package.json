@@ -18,13 +18,13 @@
     "render:traceity": "remotion render TraceityPromo out/traceity-promo.mp4 --muted"
   },
   "dependencies": {
-    "@remotion/cli": "4.0.520",
-    "@remotion/google-fonts": "^4.0.520",
-    "@remotion/zod-types": "4.0.520",
+    "@remotion/cli": "4.0.552",
+    "@remotion/google-fonts": "4.0.552",
+    "@remotion/zod-types": "4.0.552",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "remotion": "4.0.520",
-    "zod": "4.4.3"
+    "remotion": "4.0.552",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/react": "^19.2.0",
