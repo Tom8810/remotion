@@ -5,12 +5,12 @@ import { findStaticFiles } from './static-files.ts'
 describe('findStaticFiles', () => {
   it('staticFile に直接書かれたパスをすべて返す', () => {
     const source = `
-      <Video src={staticFile('Promo/clips/01.mp4')} />
+      <Video src={staticFile('projects/Demo/clips/01.mp4')} />
       <Audio src={staticFile("/external/audio/bgm.mp3")} />
     `
 
     expect(findStaticFiles(source)).toEqual([
-      'Promo/clips/01.mp4',
+      'projects/Demo/clips/01.mp4',
       'external/audio/bgm.mp3',
     ])
   })

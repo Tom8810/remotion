@@ -2,10 +2,13 @@
 
 React で動画をつくる [Remotion](https://www.remotion.dev/) の実験環境です。原本と絵コンテを渡し、AI と一緒に動画を実装する形に整えてあります。
 
-![PhysicsLecture のプレビュー](docs/preview.png)
+![マンホールのふたはなぜ丸い？](docs/preview.png)
+
+上は、この環境で作った 30 秒の動画「マンホールのふたはなぜ丸い？」（`ManholeLid`）です。以下の説明も、この動画を例にしています。
 
 - AI への指示と書き込み権限: [CLAUDE.md](CLAUDE.md)
-- Remotion の基本の解説: [docs/remotion-guide.md](docs/remotion-guide.md)
+- この動画のコードを例にした Remotion の解説: [docs/remotion-guide.md](docs/remotion-guide.md)
+- この動画の絵コンテ: [storyboards/ManholeLid.md](storyboards/ManholeLid.md)
 
 ## セットアップ
 
@@ -26,13 +29,18 @@ npx remotion compositions
 
 ## 動画を作る流れ
 
-1. 録画など、その動画だけの原本を `sources/projects/<動画ID>/` に置く
-2. 絵コンテを `storyboards/<動画ID>.md` に書き、確認できたら「状態: 承認済み」にする（[ひな形](.claude/skills/video-from-storyboard/assets/storyboard-template.md)）
-3. Claude Code で `/video-from-storyboard <動画ID>` を実行する
-4. Studio で確認し、直したい点を伝える
-5. 動画を書き出す
+`ManholeLid` は次の順で作りました。各段で人が確かめてから、次に進みます。
 
-動画 ID は `PhysicsLecture` のような Composition ID で、どのディレクトリでも同じ名前を使います。
+1. **絵コンテを書く**: 題材を伝えて、AI に `storyboards/<動画ID>.md` の下書きを作ってもらう（[ひな形](.claude/skills/video-from-storyboard/assets/storyboard-template.md)）。自前の録画を使うときは、先に `sources/projects/<動画ID>/` に置く
+2. **承認する**: 文言と流れを直し、「状態: 承認済み」にする
+3. **1 カットだけ試作する**: いちばん難しいカットを作り、見た目の方向を決める（`ManholeLid` では、ふたが落ちる B-3）
+4. **残りを作る**: `/video-from-storyboard <動画ID>` で全カットを作り、Studio で確かめる
+5. **音を決める**: 絵コンテに「音」の章を足し、原稿、効果音、BGM を承認する
+6. **声を入れる**: [ナレーションを付ける](#ナレーションを付ける)
+7. **効果音と BGM を入れる**: [素材を追加する](#素材を追加する)
+8. **聴いて直し、書き出す**: 音は AI には聴こえないので、人が確かめる
+
+動画 ID は `ManholeLid` のような Composition ID で、どのディレクトリでも同じ名前を使います。
 
 ## 素材を追加する
 
@@ -40,20 +48,43 @@ npx remotion compositions
 
 | 場所 | 入れるもの | カタログ |
 | --- | --- | --- |
-| `library/` | 複数の動画で使い回す素材 | `src/assets/library.ts` |
+| `library/{video,image,audio}/` | 複数の動画で使い回す素材（動画・画像・音で分ける） | `src/assets/library.ts` |
 | `projects/<動画ID>/` | その動画だけの素材（自前の録画も外部素材も） | `src/compositions/<動画ID>/assets.ts` |
 
-迷ったら `projects/` に置き、2 本目で使うときに `library/` へ移します。
+効果音や BGM は `sources/library/audio/` に置きます。ほかの素材で、使い回すか迷ったら `projects/` に置き、2 本目で使うときに `library/` へ移します。
 
 1. ダウンロードしたファイルを `sources/` の該当する場所に置く（AI にダウンロードを頼んでもよい）
 2. 変換する。名前は取得元の番号ではなく、内容がわかるものにする
 
    ```bash
-   bash scripts/import-asset.sh sources/library/12345.mov typing-hands-closeup
+   bash scripts/import-asset.sh sources/library/audio/ヒューンと落下.mp3 falling-whistle
    ```
 
 3. カタログに、内容・取得元 URL・ライセンスを書く
 4. `npm run check` で、置き忘れと書き忘れがないか確かめる
+
+## ナレーションを付ける
+
+声は [VOICEVOX](https://voicevox.hiroshiba.jp/) で作ります。無料で商用にも使えますが、公開するときはクレジットの表記が必要です。声ごとの規約も確認してください。
+
+既定の声の青山龍星は、個人なら「VOICEVOX:青山龍星」の表記だけで商用にも使えます。企業が関わる動画では、「[ななはぴ](https://v.seventhh.com/contact/)」への事前確認が必要です（[利用規約](https://www.virvoxproject.com/voicevoxの利用規約)）。
+
+1. 原稿を `src/compositions/<動画ID>/narration.ts` に書く（型は `src/assets/narration.ts`）
+2. VOICEVOX を起動し、`voice` に `defaultVoice`（青山龍星）を書く。別の声にするときは、一覧から選んで直接書く
+
+   ```bash
+   npm run narration -- --voices
+   ```
+
+3. 声を作る。`public/projects/<動画ID>/narration/` に、カットごとの WAV ができる
+
+   ```bash
+   npm run narration -- <動画ID>
+   ```
+
+4. 動画に `<Audio>` で置く（例: `src/compositions/ManholeLid/Soundtrack.tsx`）
+
+原稿を直したら、手順 3 をもう一度実行します。前の声はフォルダごと置き換わるので、このフォルダに別のファイルを置かないでください。声がカットの枠をはみ出したときと、作り直しを忘れたときは、`npm run check` がエラーにします。読み間違えるときは、`reading` にかなで書きます。
 
 ## Studio で作業する
 
@@ -67,23 +98,19 @@ npm run dev
 | --- | --- |
 | 左 | コンポジション一覧。クリックで切り替え |
 | 下 | タイムライン。`スペース` で再生、`←` `→` で 1 コマ送り |
-| 右 | Props パネル。zod スキーマから自動生成された GUI |
+| 右 | 選んだ要素の値。文字なら、文言や色を直せる |
 
 コードを保存すると即座にホットリロードされます。
 
-Props パネルの変更をコードに書き戻せるのは、`defaultProps` を `<Composition>` に直接書いた動画だけです。サンプルの動画は `schema.ts` から読み込んでいるので、値を変えるときは `schema.ts` を編集します。
+Studio で直した値がコードに書き戻されるのは、値を JSX に直接書いてあるところだけです。`ManholeLid` の文字は、この形で書いています。
 
 ## 動画を書き出す
 
 ```bash
-npm run render:physics
+npx remotion render ManholeLid out/ManholeLid.mp4
 ```
 
-実体は次のコマンドです。
-
-```bash
-npx remotion render PhysicsLecture out/physics-lecture.mp4
-```
+音のある動画は、このままだと音が小さめです。音量を上げて仕上げる手順は、[解説の「確かめて、書き出す」](docs/remotion-guide.md#確かめて書き出す)にあります。
 
 ### よく使うオプション
 
@@ -101,27 +128,27 @@ npx remotion render PhysicsLecture out/physics-lecture.mp4
 調整中はこちらのほうが速く、数秒で結果が見られます。
 
 ```bash
-npx remotion still PhysicsLecture out/thumb.png --frame=100
+npx remotion still ManholeLid work/thumb.png --frame=360
 ```
 
-`--frame` で好きな瞬間を切り出せます。上のプレビュー画像もこの方法で作りました。
+`--frame` で好きな瞬間を切り出せます（360 は、ふたが穴へ落ちる 12 秒目）。
 
-## サンプル動画
+## 動画の一覧
 
 | ID | 解像度 | 尺 | 内容 |
 | --- | --- | --- | --- |
-| `PhysicsLecture` | 1920x1080 | 5.00s | 単振動の力学的エネルギー保存則 |
-| `HelloWorld` | 1920x1080 | 5.00s | 最小構成 |
-| `ProductPromo` | 1920x1080 | 可変 | `Series` と `calculateMetadata` |
-| `ProductPromoVertical` | 1080x1920 | 可変 | 同上の縦型 |
+| `ManholeLid` | 1080x1920 | 30 秒 | マンホールのふたはなぜ丸い？（3D、声、効果音、BGM） |
+
+`ManholeLid` は、新しい動画を作るときの手本も兼ねています。何をまねるかは、[解説の「新しい動画の参考にする」](docs/remotion-guide.md#新しい動画の参考にする)にあります。
 
 ## コマンド一覧
 
 | コマンド | 内容 |
 | --- | --- |
 | `npm run dev` | Studio を起動 |
-| `npm run check` | 型、テスト、素材の有無、共通ファイルへの動画固有名の混入をまとめて確認 |
-| `npm run render:physics` / `render:hello` / `render:promo` | サンプルを書き出し |
+| `npm run check` | 型、テスト、素材の有無、ナレーションの長さ、共通ファイルへの動画固有名の混入をまとめて確認 |
+| `npm run narration -- <動画ID>` | 原稿からナレーションの声を作る（VOICEVOX の起動が必要） |
+| `bash scripts/import-asset.sh <原本> <名前>` | 素材を変換して `public/` に置く |
 | `npx remotion compositions` | すべての動画と尺を一覧 |
 | `npx remotion add <pkg>` | Remotion パッケージを正しいバージョンで追加 |
 | `npx remotion skills update` | Remotion 公式スキルを更新 |
@@ -144,8 +171,8 @@ npx remotion add <package-name>
 
 ### レンダリング結果が Studio と違う
 
-Studio はブラウザのフォントを使いますが、レンダリングは Chrome Headless Shell を使います。フォントが環境に依存する場合は `@remotion/google-fonts` で明示的に読み込むか、`Dotted` のように描画を自前で組んでください。
+Studio はブラウザのフォントを使いますが、レンダリングは Chrome Headless Shell を使います。フォントが環境に依存する場合は `@remotion/google-fonts` で明示的に読み込んでください。
 
 ### 末尾が白く抜ける
 
-`Stage` で包み忘れています。`src/components/Stage.tsx` を参照してください。
+背景に色がありません。全体を `<AbsoluteFill style={{ backgroundColor: '#000000' }}>` で包みます（例: `src/compositions/ManholeLid/ManholeLid.tsx`）。

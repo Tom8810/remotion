@@ -10,6 +10,8 @@ import { assets as libraryAssets } from '../src/assets/library.ts'
 import type { Asset } from '../src/assets/types.ts'
 import { findAssetProblems } from './lib/asset-check.ts'
 import { listDirectories, listFiles } from './lib/files.ts'
+import { narrationFiles } from './lib/narration-check.ts'
+import { loadNarration } from './lib/narration-files.ts'
 import { findStaticFiles } from './lib/static-files.ts'
 
 const ROOT = join(import.meta.dirname, '..')
@@ -33,6 +35,12 @@ const loadCatalog = async (id: string): Promise<readonly Asset[]> => {
 
 const videoIds = listDirectories(COMPOSITIONS_DIR)
 const videoCatalogs = await Promise.all(videoIds.map(loadCatalog))
+const generatedNarrations = await Promise.all(
+  videoIds.map(async (id) => {
+    const narration = await loadNarration(ROOT, id)
+    return narration ? narrationFiles(id, narration) : []
+  }),
+)
 
 const referenced = listFiles(SOURCE_DIR)
   .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
@@ -44,6 +52,7 @@ const problems = findAssetProblems({
   referenced,
   catalog: [...libraryAssets, ...videoCatalogs.flat()],
   scopes: ['library/', ...videoIds.map((id) => `projects/${id}/`)],
+  generated: generatedNarrations.flat(),
   publicFiles: listFiles(join(ROOT, 'public')),
   sourceFiles: listFiles(join(ROOT, 'sources')),
 })

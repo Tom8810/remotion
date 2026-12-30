@@ -12,6 +12,8 @@ export type AssetCheckInput = {
    * コードのない動画の素材は対象にしない。
    */
   readonly scopes: readonly string[]
+  /** スクリプトで作り直せるファイル。原本がないので、カタログに載せなくてよい。 */
+  readonly generated?: readonly string[]
   /** public/ からの相対パス。 */
   readonly publicFiles: readonly string[]
   /** sources/ からの相対パス。 */
@@ -31,6 +33,7 @@ export const findAssetProblems = ({
   referenced,
   catalog,
   scopes,
+  generated = [],
   publicFiles,
   sourceFiles,
 }: AssetCheckInput): readonly string[] => {
@@ -47,7 +50,7 @@ export const findAssetProblems = ({
     ...difference(originals, sourceFiles).map(
       (file) => `原本がない: sources/${file}`,
     ),
-    ...difference(inScope, catalogued).map(
+    ...difference(inScope, [...catalogued, ...generated]).map(
       (file) => `カタログに載っていない: public/${file}`,
     ),
   ]

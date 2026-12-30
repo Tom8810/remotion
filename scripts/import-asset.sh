@@ -10,7 +10,7 @@
 # 透過つき WebM、画像、音声は変換せずにコピーする。
 #
 # 使い方: bash scripts/import-asset.sh <原本のパス> <内容がわかる名前>
-#   例:   bash scripts/import-asset.sh sources/library/12345.mov typing-hands-closeup
+#   例:   bash scripts/import-asset.sh sources/library/video/12345.mov typing-hands-closeup
 
 set -euo pipefail
 
