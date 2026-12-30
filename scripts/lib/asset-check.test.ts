@@ -3,11 +3,19 @@ import { describe, expect, it } from 'vitest'
 import { findAssetProblems } from './asset-check.ts'
 
 const consistent = {
-  required: ['Promo/clips/01.mp4'],
-  catalogued: ['external/video/desk.mp4'],
-  originals: ['desk.mov'],
-  publicFiles: ['Promo/clips/01.mp4', 'external/video/desk.mp4'],
-  originalFiles: ['desk.mov'],
+  referenced: ['library/video/desk.mp4'],
+  catalog: [
+    { file: 'library/video/desk.mp4', original: 'library/desk.mov' },
+    { file: 'projects/Demo/clips/01.mp4', original: 'projects/Demo/rec.mp4' },
+    { file: 'projects/Demo/clips/02.mp4', original: 'projects/Demo/rec.mp4' },
+  ],
+  scopes: ['library/', 'projects/Demo/'],
+  publicFiles: [
+    'library/video/desk.mp4',
+    'projects/Demo/clips/01.mp4',
+    'projects/Demo/clips/02.mp4',
+  ],
+  sourceFiles: ['library/desk.mov', 'projects/Demo/rec.mp4'],
 }
 
 describe('findAssetProblems', () => {
@@ -15,34 +23,31 @@ describe('findAssetProblems', () => {
     expect(findAssetProblems(consistent)).toEqual([])
   })
 
-  it('参照先のクリップとカタログの素材がなければ報告する', () => {
-    expect(findAssetProblems({ ...consistent, publicFiles: [] })).toEqual([
-      '素材がない: public/Promo/clips/01.mp4',
-      '素材がない: public/external/video/desk.mp4',
-    ])
-  })
-
-  it('原本がなければ報告する', () => {
-    expect(findAssetProblems({ ...consistent, originalFiles: [] })).toEqual([
-      '原本がない: sources/external/desk.mov',
-    ])
-  })
-
-  it('カタログに載っていない素材と原本を報告する', () => {
-    expect(
-      findAssetProblems({ ...consistent, catalogued: [], originals: [] }),
-    ).toEqual([
-      'カタログに載っていない: public/external/video/desk.mp4',
-      'カタログに載っていない原本: sources/external/desk.mov',
-    ])
-  })
-
-  it('外部素材以外の余分なファイルは報告しない', () => {
+  it('参照とカタログの両方にある素材がなければ、1 回だけ報告する', () => {
     expect(
       findAssetProblems({
         ...consistent,
-        publicFiles: [...consistent.publicFiles, 'Promo/clips/unused.mp4'],
+        publicFiles: consistent.publicFiles.slice(1),
       }),
-    ).toEqual([])
+    ).toEqual(['素材がない: public/library/video/desk.mp4'])
+  })
+
+  it('複数の素材が共有する原本がなければ、1 回だけ報告する', () => {
+    expect(
+      findAssetProblems({ ...consistent, sourceFiles: ['library/desk.mov'] }),
+    ).toEqual(['原本がない: sources/projects/Demo/rec.mp4'])
+  })
+
+  it('範囲内のカタログにない素材を報告し、範囲外は無視する', () => {
+    expect(
+      findAssetProblems({
+        ...consistent,
+        publicFiles: [
+          ...consistent.publicFiles,
+          'projects/Demo/new.png',
+          'projects/Archived/old.mp4',
+        ],
+      }),
+    ).toEqual(['カタログに載っていない: public/projects/Demo/new.png'])
   })
 })

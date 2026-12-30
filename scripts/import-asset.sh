@@ -1,23 +1,40 @@
 #!/usr/bin/env bash
 #
-# sources/external/ の原本を、Remotion で使う形式に変換して public/external/ に置く。
+# sources/ の原本を、Remotion で使う形式に変換して public/ に置く。
+#
+# 出力先は原本の場所で決まる。
+#   sources/library/...           -> public/library/{video,image,audio}/
+#   sources/projects/<動画ID>/... -> public/projects/<動画ID>/{video,image,audio}/
 #
 # 動画は H.264 / yuv420p / 30fps の mp4 にする（解像度と音声は残す）。
 # 透過つき WebM、画像、音声は変換せずにコピーする。
 #
-# 使い方: bash scripts/import-external.sh <原本のパス> <内容がわかる名前>
-#   例:   bash scripts/import-external.sh sources/external/12345.mov typing-hands-closeup
+# 使い方: bash scripts/import-asset.sh <原本のパス> <内容がわかる名前>
+#   例:   bash scripts/import-asset.sh sources/library/12345.mov typing-hands-closeup
 
 set -euo pipefail
 
 if [[ $# -ne 2 ]]; then
-  echo "使い方: bash scripts/import-external.sh <原本のパス> <内容がわかる名前>" >&2
+  echo "使い方: bash scripts/import-asset.sh <原本のパス> <内容がわかる名前>" >&2
   exit 1
 fi
 
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
 SOURCE="$1"
 NAME="$2"
-OUT_ROOT="${OUT_ROOT:-public/external}"
+
+if [[ "$SOURCE" == *..* ]]; then
+  echo "エラー: パスに .. は使えません: $SOURCE" >&2
+  exit 1
+elif [[ "$SOURCE" =~ ^sources/library/.+ ]]; then
+  OUT_ROOT="public/library"
+elif [[ "$SOURCE" =~ ^sources/projects/([A-Za-z0-9-]+)/.+ ]]; then
+  OUT_ROOT="public/projects/${BASH_REMATCH[1]}"
+else
+  echo "エラー: 原本は sources/library/ か sources/projects/<動画ID>/ に置いてください: $SOURCE" >&2
+  exit 1
+fi
 
 if [[ ! -f "$SOURCE" ]]; then
   echo "エラー: 原本が見つかりません: $SOURCE" >&2
@@ -62,6 +79,6 @@ else
 fi
 
 echo "作成: $OUT"
-echo "カタログ（src/assets/external.ts）に書く値:"
+echo "カタログに書く値:"
 ffprobe -v error -show_entries stream=codec_type,width,height -show_entries format=duration \
   -of default=noprint_wrappers=1 "$OUT" 2>/dev/null || echo "（寸法を読めない形式です）"

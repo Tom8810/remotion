@@ -1,48 +1,54 @@
-export type AssetCheckInput = {
-  /** コードが参照するファイル。public/ からの相対パス。 */
-  readonly required: readonly string[]
-  /** カタログに載っている外部素材。public/ からの相対パス。 */
-  readonly catalogued: readonly string[]
-  /** カタログに載っている原本。sources/external/ からの相対パス。 */
-  readonly originals: readonly string[]
-  readonly publicFiles: readonly string[]
-  readonly originalFiles: readonly string[]
+type CataloguedAsset = {
+  readonly file: string
+  readonly original: string
 }
 
-const EXTERNAL_PREFIX = 'external/'
+export type AssetCheckInput = {
+  /** コードが参照するファイル。public/ からの相対パス。 */
+  readonly referenced: readonly string[]
+  readonly catalog: readonly CataloguedAsset[]
+  /**
+   * カタログと突き合わせる範囲。public/ からの相対パスで、末尾に / を付ける。
+   * コードのない動画の素材は対象にしない。
+   */
+  readonly scopes: readonly string[]
+  /** public/ からの相対パス。 */
+  readonly publicFiles: readonly string[]
+  /** sources/ からの相対パス。 */
+  readonly sourceFiles: readonly string[]
+}
 
-const without = (
+const difference = (
   items: readonly string[],
   excluded: readonly string[],
 ): readonly string[] => {
   const excludedSet = new Set(excluded)
-  return items.filter((item) => !excludedSet.has(item))
+  return [...new Set(items)].filter((item) => !excludedSet.has(item))
 }
 
 /** 素材とカタログの食い違いを、人が読める文の一覧で返す。問題がなければ空。 */
 export const findAssetProblems = ({
-  required,
-  catalogued,
-  originals,
+  referenced,
+  catalog,
+  scopes,
   publicFiles,
-  originalFiles,
+  sourceFiles,
 }: AssetCheckInput): readonly string[] => {
-  const externalFiles = publicFiles.filter((file) =>
-    file.startsWith(EXTERNAL_PREFIX),
+  const catalogued = catalog.map(({ file }) => file)
+  const originals = catalog.map(({ original }) => original)
+  const inScope = publicFiles.filter((file) =>
+    scopes.some((scope) => file.startsWith(scope)),
   )
 
   return [
-    ...without([...required, ...catalogued], publicFiles).map(
+    ...difference([...referenced, ...catalogued], publicFiles).map(
       (file) => `素材がない: public/${file}`,
     ),
-    ...without(originals, originalFiles).map(
-      (file) => `原本がない: sources/external/${file}`,
+    ...difference(originals, sourceFiles).map(
+      (file) => `原本がない: sources/${file}`,
     ),
-    ...without(externalFiles, catalogued).map(
+    ...difference(inScope, catalogued).map(
       (file) => `カタログに載っていない: public/${file}`,
-    ),
-    ...without(originalFiles, originals).map(
-      (file) => `カタログに載っていない原本: sources/external/${file}`,
     ),
   ]
 }

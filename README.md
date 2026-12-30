@@ -26,7 +26,7 @@ npx remotion compositions
 
 ## 動画を作る流れ
 
-1. 録画などの原本を `sources/<動画ID>/` に置く
+1. 録画など、その動画だけの原本を `sources/projects/<動画ID>/` に置く
 2. 絵コンテを `storyboards/<動画ID>.md` に書き、確認できたら「状態: 承認済み」にする（[ひな形](.claude/skills/video-from-storyboard/assets/storyboard-template.md)）
 3. Claude Code で `/video-from-storyboard <動画ID>` を実行する
 4. Studio で確認し、直したい点を伝える
@@ -34,16 +34,25 @@ npx remotion compositions
 
 動画 ID は `PhysicsLecture` のような Composition ID で、どのディレクトリでも同じ名前を使います。
 
-## 外部素材を追加する
+## 素材を追加する
 
-1. ダウンロードしたファイルを `sources/external/` に置く
+`sources/` と `public/` は、使う範囲で分けています。
+
+| 場所 | 入れるもの | カタログ |
+| --- | --- | --- |
+| `library/` | 複数の動画で使い回す素材 | `src/assets/library.ts` |
+| `projects/<動画ID>/` | その動画だけの素材（自前の録画も外部素材も） | `src/compositions/<動画ID>/assets.ts` |
+
+迷ったら `projects/` に置き、2 本目で使うときに `library/` へ移します。
+
+1. ダウンロードしたファイルを `sources/` の該当する場所に置く
 2. 変換する。名前は取得元の番号ではなく、内容がわかるものにする
 
    ```bash
-   bash scripts/import-external.sh sources/external/12345.mov typing-hands-closeup
+   bash scripts/import-asset.sh sources/library/12345.mov typing-hands-closeup
    ```
 
-3. `src/assets/external.ts` に、内容・取得元 URL・ライセンスを書く
+3. カタログに、内容・取得元 URL・ライセンスを書く
 4. `npm run check` で、置き忘れと書き忘れがないか確かめる
 
 ## Studio で作業する
@@ -97,13 +106,13 @@ npx remotion still PhysicsLecture out/thumb.png --frame=100
 
 `--frame` で好きな瞬間を切り出せます。上のプレビュー画像もこの方法で作りました。
 
-## 登録済みの動画
+## サンプル動画
 
 | ID | 解像度 | 尺 | 内容 |
 | --- | --- | --- | --- |
-| `PhysicsLecture` | 1920x1080 | 5.00s | サンプル。単振動の力学的エネルギー保存則 |
-| `HelloWorld` | 1920x1080 | 5.00s | サンプル。最小構成 |
-| `ProductPromo` | 1920x1080 | 可変 | サンプル。`Series` と `calculateMetadata` |
+| `PhysicsLecture` | 1920x1080 | 5.00s | 単振動の力学的エネルギー保存則 |
+| `HelloWorld` | 1920x1080 | 5.00s | 最小構成 |
+| `ProductPromo` | 1920x1080 | 可変 | `Series` と `calculateMetadata` |
 | `ProductPromoVertical` | 1080x1920 | 可変 | 同上の縦型 |
 
 ## コマンド一覧
@@ -111,9 +120,9 @@ npx remotion still PhysicsLecture out/thumb.png --frame=100
 | コマンド | 内容 |
 | --- | --- |
 | `npm run dev` | Studio を起動 |
-| `npm run check` | 型、テスト、素材の有無をまとめて確認 |
+| `npm run check` | 型、テスト、素材の有無、共通ファイルへの動画固有名の混入をまとめて確認 |
 | `npm run render:physics` / `render:hello` / `render:promo` | サンプルを書き出し |
-| `npx remotion compositions` | 登録済みの動画と尺を一覧 |
+| `npx remotion compositions` | すべての動画と尺を一覧 |
 | `npx remotion add <pkg>` | Remotion パッケージを正しいバージョンで追加 |
 | `npx remotion skills update` | Remotion 公式スキルを更新 |
 

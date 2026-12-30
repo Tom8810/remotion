@@ -2,29 +2,37 @@
  * コードとカタログが参照する素材が、実際に置かれているかを確かめる。
  * 使い方: npm run check:assets
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
-import type { ExternalAsset } from '../src/assets/external.ts'
-import { externalAssets } from '../src/assets/external.ts'
+import { assets as libraryAssets } from '../src/assets/library.ts'
+import type { Asset } from '../src/assets/types.ts'
 import { findAssetProblems } from './lib/asset-check.ts'
+import { listDirectories, listFiles } from './lib/files.ts'
 import { findStaticFiles } from './lib/static-files.ts'
 
 const ROOT = join(import.meta.dirname, '..')
+const SOURCE_DIR = join(ROOT, 'src')
+const COMPOSITIONS_DIR = join(SOURCE_DIR, 'compositions')
 
-/** ディレクトリ以下のファイルを、隠しファイルを除いて相対パスで返す。 */
-const listFiles = (directory: string): readonly string[] => {
-  if (!existsSync(directory)) return []
+const loadCatalog = async (id: string): Promise<readonly Asset[]> => {
+  const path = join(COMPOSITIONS_DIR, id, 'assets.ts')
+  if (!existsSync(path)) return []
 
-  return readdirSync(directory, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && !entry.name.startsWith('.'))
-    .map((entry) => relative(directory, join(entry.parentPath, entry.name)))
-    .map((path) => path.split(sep).join('/'))
+  const module: { assets?: readonly Asset[] } = await import(
+    pathToFileURL(path).href
+  )
+  if (!Array.isArray(module.assets)) {
+    throw new Error(
+      `src/compositions/${id}/assets.ts は assets という配列を export してください`,
+    )
+  }
+  return module.assets
 }
 
-const assets: readonly ExternalAsset[] = Object.values(externalAssets)
-
-const SOURCE_DIR = join(ROOT, 'src')
+const videoIds = listDirectories(COMPOSITIONS_DIR)
+const videoCatalogs = await Promise.all(videoIds.map(loadCatalog))
 
 const referenced = listFiles(SOURCE_DIR)
   .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
@@ -33,16 +41,16 @@ const referenced = listFiles(SOURCE_DIR)
   )
 
 const problems = findAssetProblems({
-  required: [...new Set(referenced)],
-  catalogued: assets.map(({ file }) => `external/${file}`),
-  originals: assets.map(({ original }) => original),
+  referenced,
+  catalog: [...libraryAssets, ...videoCatalogs.flat()],
+  scopes: ['library/', ...videoIds.map((id) => `projects/${id}/`)],
   publicFiles: listFiles(join(ROOT, 'public')),
-  originalFiles: listFiles(join(ROOT, 'sources/external')),
+  sourceFiles: listFiles(join(ROOT, 'sources')),
 })
 
 if (problems.length > 0) {
   process.stderr.write(
-    `${problems.join('\n')}\n\n外部素材は src/assets/external.ts の sourceUrl から集め直してください。\n`,
+    `${problems.join('\n')}\n\nカタログは src/assets/library.ts（共有）と src/compositions/<動画ID>/assets.ts（動画ごと）です。外部素材は origin.url から集め直せます。\n`,
   )
   process.exit(1)
 }

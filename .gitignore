@@ -6,13 +6,9 @@ build/
 .DS_Store
 *.log
 
-# 原本と変換済み素材（容量と再配布ライセンスの都合でコミットしない。置き場だけ残す）
-sources/**
-!sources/**/
-!sources/**/.gitkeep
-public/**
-!public/**/
-!public/**/.gitkeep
+# 原本と変換済み素材（容量と再配布ライセンスの都合でコミットしない）
+sources/
+public/
 
 # 確認用の静止画など、使い捨ての作業場所
 work/

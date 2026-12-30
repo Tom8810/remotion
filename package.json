@@ -16,7 +16,8 @@
     "upgrade": "remotion upgrade",
     "test": "vitest run",
     "check:assets": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-assets.ts",
-    "check": "npm run typecheck && npm run test && npm run check:assets"
+    "check": "npm run typecheck && npm run test && npm run check:assets && npm run check:context",
+    "check:context": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-context.ts"
   },
   "dependencies": {
     "@remotion/cli": "4.0.552",
