@@ -8,7 +8,8 @@ description: 承認済みの絵コンテ（storyboards/<動画ID>.md）から Re
 - 読む: `storyboards/<動画ID>.md`、`sources/projects/<動画ID>/`、`src/assets/library.ts`
 - 書く: `src/compositions/<動画ID>/`、`src/Root.tsx`、`scripts/projects/<動画ID>/`、`work/`
 - 読まない: ほかの動画のコード、絵コンテ、素材
-- 書かない: `sources/`、共通の場所（ルートの `CLAUDE.md`、スキル、`src/theme/` など）。`public/` は `scripts/` を実行して作る
+- 追加だけ可: `sources/projects/<動画ID>/`（既存の原本は変更しない）
+- 書かない: 共通の場所（ルートの `CLAUDE.md`、スキル、`src/theme/` など）。`public/` は `scripts/` を実行して作る
 
 ## 手順
 

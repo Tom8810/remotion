@@ -1,7 +1,6 @@
 {
   "permissions": {
     "deny": [
-      "Edit(/sources/**)",
       "Edit(/public/**)",
       "Edit(/.agents/skills/remotion-*/**)",
       "Edit(/.claude/skills/remotion-*/**)"
