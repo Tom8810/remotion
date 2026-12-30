@@ -10,12 +10,12 @@
 
 set -euo pipefail
 
-SOURCE="${1:-assets/source/toshi.mp4}"
-OUT_DIR="public/clips"
+SOURCE="${1:-sources/TraceityPromo/toshi.mp4}"
+OUT_DIR="public/TraceityPromo/clips"
 
 if [[ ! -f "$SOURCE" ]]; then
   echo "エラー: 通し録画が見つかりません: $SOURCE" >&2
-  echo "録画を assets/source/toshi.mp4 に置くか、パスを引数で渡してください。" >&2
+  echo "録画を sources/TraceityPromo/toshi.mp4 に置くか、パスを引数で渡してください。" >&2
   exit 1
 fi
 

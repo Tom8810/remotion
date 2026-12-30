@@ -23,4 +23,4 @@ const CLIP_FILES = {
 export type ClipName = keyof typeof CLIP_FILES
 
 export const clipSrc = (name: ClipName): string =>
-  staticFile(`clips/${CLIP_FILES[name]}.mp4`)
+  staticFile(`TraceityPromo/clips/${CLIP_FILES[name]}.mp4`)
