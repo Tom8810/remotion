@@ -29,16 +29,18 @@ npx remotion compositions
 
 ## 動画を作る流れ
 
-`ManholeLid` は次の順で作りました。各段で人が確かめてから、次に進みます。
+Claude Code に頼むと、段階ごとのスキルが使われます。`/storyboard-draft` のように、名前で呼ぶこともできます。各段で人が確かめてから、次に進みます。
 
-1. **絵コンテを書く**: 題材を伝えて、AI に `storyboards/<動画ID>.md` の下書きを作ってもらう（[ひな形](.claude/skills/video-from-storyboard/assets/storyboard-template.md)）。自前の録画を使うときは、先に `sources/projects/<動画ID>/` に置く
-2. **承認する**: 文言と流れを直し、「状態: 承認済み」にする
-3. **1 カットだけ試作する**: いちばん難しいカットを作り、見た目の方向を決める（`ManholeLid` では、ふたが落ちる B-3）
-4. **残りを作る**: `/video-from-storyboard <動画ID>` で全カットを作り、Studio で確かめる
-5. **音を決める**: 絵コンテに「音」の章を足し、原稿、効果音、BGM を承認する
-6. **声を入れる**: [ナレーションを付ける](#ナレーションを付ける)
-7. **効果音と BGM を入れる**: [素材を追加する](#素材を追加する)
-8. **聴いて直し、書き出す**: 音は AI には聴こえないので、人が確かめる
+| 段階 | 頼み方の例 | 使われるスキル | 人が決めること |
+| --- | --- | --- | --- |
+| 1. 絵コンテ | 「○○の豆知識で 30 秒の動画を作りたい」 | `storyboard-draft` | 文言と流れ。よければ「承認」と伝える |
+| 2. 試作 | 「絵コンテから作って」 | `video-from-storyboard` | いちばん難しい 1 カットで、見た目の方向 |
+| 3. 映像 | 「残りも作って」 | `video-from-storyboard` | 再生して、動きを確かめる |
+| 4. 音 | 「音を付けて」 | `sound-from-storyboard` | 原稿、声、使う音。聴いて確かめる |
+| 5. 点検 | 「点検して」 | `video-review` | 指摘のうち、どれを直すか |
+| 6. 書き出し | 「書き出して」 | （`npm run export`） | 公開 |
+
+自前の録画を使うときは、先に `sources/projects/<動画ID>/` に置きます。良し悪しの基準は [video-standard](.claude/skills/video-standard/SKILL.md) にあり、全員が同じものを見ます。好みに合わなければ、ここを直してください。
 
 動画 ID は `ManholeLid` のような Composition ID で、どのディレクトリでも同じ名前を使います。
 
@@ -62,6 +64,8 @@ npx remotion compositions
 
 3. カタログに、内容・取得元 URL・ライセンスを書く
 4. `npm run check` で、置き忘れと書き忘れがないか確かめる
+
+この手順は、`asset-import` スキルにもあります。「この効果音を使えるようにして」のように頼めます。
 
 ## ナレーションを付ける
 
@@ -107,10 +111,18 @@ Studio で直した値がコードに書き戻されるのは、値を JSX に�
 ## 動画を書き出す
 
 ```bash
-npx remotion render ManholeLid out/ManholeLid.mp4
+npm run export -- ManholeLid
 ```
 
-音のある動画は、このままだと音が小さめです。音量を上げて仕上げる手順は、[解説の「確かめて、書き出す」](docs/remotion-guide.md#確かめて書き出す)にあります。
+`npm run check` を通してから書き出し、音量を配信向け（-14 LUFS 前後）にそろえて `out/ManholeLid.mp4` に置きます。最後に、投稿の概要欄に書くクレジットを表示します。
+
+すでにあるファイルは上書きしません。作り直すときは、`npm run export -- ManholeLid ManholeLid-2` のように別の名前を付けます。
+
+形式や大きさを変えて試すときは、Remotion のコマンドを直接使います。
+
+```bash
+npx remotion render ManholeLid work/ManholeLid/small.mp4 --scale=0.25
+```
 
 ### よく使うオプション
 
@@ -120,18 +132,16 @@ npx remotion render ManholeLid out/ManholeLid.mp4
 | 一部のフレームだけ | `--frames=0-30` |
 | 品質を上げる（小さいほど高品質） | `--crf=18` |
 | 透過つき WebM | `--codec=vp8 --image-format=png` |
-| GIF | 出力先を `out/x.gif` にして `--every-nth-frame=2` |
+| GIF | 出力先を `work/x.gif` にして `--every-nth-frame=2` |
 | 連番 PNG | 出力先をディレクトリにして `--sequence` |
 
-### 静止画 1 枚だけ
-
-調整中はこちらのほうが速く、数秒で結果が見られます。
+## コマを並べて確かめる
 
 ```bash
-npx remotion still ManholeLid work/thumb.png --frame=360
+npm run frames -- ManholeLid
 ```
 
-`--frame` で好きな瞬間を切り出せます（360 は、ふたが穴へ落ちる 12 秒目）。
+各カットの真ん中のコマが、`work/ManholeLid/frames.png` に 1 枚の画像で並びます。`B-3` のようなカット番号や、`11.5` のような秒を続けて書くと、そこだけを見られます。
 
 ## 動画の一覧
 
@@ -146,7 +156,10 @@ npx remotion still ManholeLid work/thumb.png --frame=360
 | コマンド | 内容 |
 | --- | --- |
 | `npm run dev` | Studio を起動 |
-| `npm run check` | 型、テスト、素材の有無、ナレーションの長さ、共通ファイルへの動画固有名の混入をまとめて確認 |
+| `npm run check` | 型、テスト、素材の有無、ナレーションの長さ、絵コンテと原稿と音の配置のずれ、共通ファイルへの動画固有名の混入をまとめて確認 |
+| `npm run frames -- <動画ID> [カット番号か秒 ...]` | コマを 1 枚の画像に並べる |
+| `npm run measure -- <動画ID>` | 音量、声とほかの音の差、無音の区間を測る |
+| `npm run export -- <動画ID> [ファイル名]` | 音量をそろえて `out/` に書き出し、クレジットを表示 |
 | `npm run narration -- <動画ID>` | 原稿からナレーションの声を作る（VOICEVOX の起動が必要） |
 | `bash scripts/import-asset.sh <原本> <名前>` | 素材を変換して `public/` に置く |
 | `npx remotion compositions` | すべての動画と尺を一覧 |

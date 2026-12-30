@@ -13,8 +13,12 @@
     "upgrade": "remotion upgrade",
     "test": "vitest run",
     "check:assets": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-assets.ts",
-    "check": "npm run typecheck && npm run test && npm run check:assets && npm run check:narration && npm run check:context",
+    "check": "npm run typecheck && npm run test && npm run check:assets && npm run check:narration && npm run check:storyboard && npm run check:context",
     "check:narration": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-narration.ts",
+    "check:storyboard": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-storyboard.ts",
+    "frames": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/render-frames.ts",
+    "measure": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/measure-audio.ts",
+    "export": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/export-video.ts",
     "narration": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-narration.ts",
     "check:context": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-context.ts"
   },

@@ -32,6 +32,7 @@ const sharedPaths = [
     existsSync(join(ROOT, path)),
   ),
   ...listUnder('.claude/skills'),
+  ...listUnder('.claude/rules'),
   ...listUnder('src').filter(
     (path) => !path.startsWith('src/compositions/') && path !== 'src/Root.tsx',
   ),

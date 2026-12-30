@@ -145,23 +145,16 @@ Studio が書き戻せるように、値は変数や別ファイルに集めず�
 
 ## 確かめて、書き出す
 
-数フレームだけ画像にすると、すぐに確認できます。
+`npm run frames` は、選んだコマを 1 枚の画像に並べます。落ちる場面のように動きが速いところは、秒で細かく見ます。
 
 ```bash
-npx remotion render ManholeLid work/ManholeLid --frames=45,360,500 --image-format=png --sequence
+npm run frames -- ManholeLid B-3
+npm run frames -- ManholeLid 11.2 11.5 11.8
 ```
 
-動画全体は次のように書き出します。
+音は `npm run measure -- ManholeLid` で測ります。声とほかの音の差が小さいところに「聴いて確かめる」と出ます。この動画では A-2、B-1、B-3 に出ますが、聴いたうえで残しています。
 
-```bash
-npx remotion render ManholeLid work/ManholeLid/master.mp4 --crf=16
-```
-
-このままだと音が小さめ（約 -21.6 LUFS）なので、音だけを約 8dB 上げ、音割れしないように上限を付けて `out/` に置きます。映像は変えません。
-
-```bash
-ffmpeg -n -i work/ManholeLid/master.mp4 -c:v copy -af "volume=8.2dB,aresample=192000,alimiter=limit=0.79:attack=3:release=60:level=disabled,aresample=48000" -c:a aac -b:a 256k -movflags +faststart out/ManholeLid.mp4
-```
+書き出しは `npm run export -- ManholeLid` です。Remotion の音は約 -21.6 LUFS と小さめなので、割れないように頭を抑えながら、-14 LUFS 前後まで上げています。
 
 ## 使っている API
 
