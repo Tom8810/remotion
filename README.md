@@ -22,7 +22,7 @@ npm run check
 npx remotion compositions
 ```
 
-素材は Git に入っていません。`TraceityPromo` を描画するには、録画を `sources/TraceityPromo/toshi.mp4` に置いて `npm run clips` を実行します（ffmpeg が必要）。素材がない間は `npm run check` が不足を報告します。
+録画や外部素材は Git に入りません。コードが参照する素材が足りなければ、`npm run check` が報告します。素材の変換には ffmpeg が必要です。
 
 ## 動画を作る流れ
 
@@ -32,7 +32,7 @@ npx remotion compositions
 4. Studio で確認し、直したい点を伝える
 5. 動画を書き出す
 
-動画 ID は `TraceityPromo` のような Composition ID で、どのディレクトリでも同じ名前を使います。
+動画 ID は `PhysicsLecture` のような Composition ID で、どのディレクトリでも同じ名前を使います。
 
 ## 外部素材を追加する
 
@@ -67,13 +67,13 @@ Props パネルの変更をコードに書き戻せるのは、`defaultProps` �
 ## 動画を書き出す
 
 ```bash
-npm run render:traceity
+npm run render:physics
 ```
 
 実体は次のコマンドです。
 
 ```bash
-npx remotion render TraceityPromo out/traceity-promo.mp4 --muted
+npx remotion render PhysicsLecture out/physics-lecture.mp4
 ```
 
 ### よく使うオプション
@@ -101,7 +101,6 @@ npx remotion still PhysicsLecture out/thumb.png --frame=100
 
 | ID | 解像度 | 尺 | 内容 |
 | --- | --- | --- | --- |
-| `TraceityPromo` | 1920x1080 | 45.00s | Traceity のプロモーション |
 | `PhysicsLecture` | 1920x1080 | 5.00s | サンプル。単振動の力学的エネルギー保存則 |
 | `HelloWorld` | 1920x1080 | 5.00s | サンプル。最小構成 |
 | `ProductPromo` | 1920x1080 | 可変 | サンプル。`Series` と `calculateMetadata` |
@@ -113,8 +112,6 @@ npx remotion still PhysicsLecture out/thumb.png --frame=100
 | --- | --- |
 | `npm run dev` | Studio を起動 |
 | `npm run check` | 型、テスト、素材の有無をまとめて確認 |
-| `npm run clips` | Traceity の録画からクリップを切り出す |
-| `npm run render:traceity` | `TraceityPromo` を書き出し |
 | `npm run render:physics` / `render:hello` / `render:promo` | サンプルを書き出し |
 | `npx remotion compositions` | 登録済みの動画と尺を一覧 |
 | `npx remotion add <pkg>` | Remotion パッケージを正しいバージョンで追加 |

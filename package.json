@@ -14,8 +14,6 @@
     "bundle": "remotion bundle",
     "typecheck": "tsc --noEmit",
     "upgrade": "remotion upgrade",
-    "clips": "bash scripts/extract-clips.sh",
-    "render:traceity": "remotion render TraceityPromo out/traceity-promo.mp4 --muted",
     "test": "vitest run",
     "check:assets": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-assets.ts",
     "check": "npm run typecheck && npm run test && npm run check:assets"
