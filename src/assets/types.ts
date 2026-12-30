@@ -5,6 +5,8 @@ type Origin =
       /** 素材本体は Git に入らないので、集め直すときの手がかりになる。 */
       readonly url: string
       readonly license: string
+      /** 投稿の概要欄に書く文。書き出しのときに表示する。表記が不要なら null。 */
+      readonly credit: string | null
     }
 
 type AssetBase = {

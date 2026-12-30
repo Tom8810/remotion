@@ -10,9 +10,6 @@ import { listDirectories, listFiles } from './lib/files.ts'
 
 const ROOT = join(import.meta.dirname, '..')
 
-/** 書き方の見本として、共通ファイルから名前を挙げてよい動画。 */
-const SAMPLE_IDS = ['HelloWorld', 'PhysicsLecture', 'ProductPromo']
-
 const listUnder = (directory: string): readonly string[] =>
   listFiles(join(ROOT, directory)).map((file) => `${directory}/${file}`)
 
@@ -27,7 +24,7 @@ const videoIds = [
     ...listDirectories(join(ROOT, 'public/projects')),
     ...storyboardIds,
   ]),
-].filter((id) => !SAMPLE_IDS.includes(id))
+]
 
 // Root.tsx は全動画を登録する場所なので対象にしない。
 const sharedPaths = [
@@ -35,6 +32,7 @@ const sharedPaths = [
     existsSync(join(ROOT, path)),
   ),
   ...listUnder('.claude/skills'),
+  ...listUnder('.claude/rules'),
   ...listUnder('src').filter(
     (path) => !path.startsWith('src/compositions/') && path !== 'src/Root.tsx',
   ),

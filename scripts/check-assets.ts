@@ -2,48 +2,34 @@
  * コードとカタログが参照する素材が、実際に置かれているかを確かめる。
  * 使い方: npm run check:assets
  */
-import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
 
 import { assets as libraryAssets } from '../src/assets/library.ts'
-import type { Asset } from '../src/assets/types.ts'
 import { findAssetProblems } from './lib/asset-check.ts'
+import { findUsedFiles, loadVideoCatalog } from './lib/catalog.ts'
 import { listDirectories, listFiles } from './lib/files.ts'
-import { findStaticFiles } from './lib/static-files.ts'
+import { narrationFiles } from './lib/narration-check.ts'
+import { loadNarration } from './lib/narration-files.ts'
 
 const ROOT = join(import.meta.dirname, '..')
-const SOURCE_DIR = join(ROOT, 'src')
-const COMPOSITIONS_DIR = join(SOURCE_DIR, 'compositions')
-
-const loadCatalog = async (id: string): Promise<readonly Asset[]> => {
-  const path = join(COMPOSITIONS_DIR, id, 'assets.ts')
-  if (!existsSync(path)) return []
-
-  const module: { assets?: readonly Asset[] } = await import(
-    pathToFileURL(path).href
-  )
-  if (!Array.isArray(module.assets)) {
-    throw new Error(
-      `src/compositions/${id}/assets.ts は assets という配列を export してください`,
-    )
-  }
-  return module.assets
-}
+const COMPOSITIONS_DIR = join(ROOT, 'src/compositions')
 
 const videoIds = listDirectories(COMPOSITIONS_DIR)
-const videoCatalogs = await Promise.all(videoIds.map(loadCatalog))
-
-const referenced = listFiles(SOURCE_DIR)
-  .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
-  .flatMap((file) =>
-    findStaticFiles(readFileSync(join(SOURCE_DIR, file), 'utf8')),
-  )
+const videoCatalogs = await Promise.all(
+  videoIds.map((id) => loadVideoCatalog(ROOT, id)),
+)
+const generatedNarrations = await Promise.all(
+  videoIds.map(async (id) => {
+    const narration = await loadNarration(ROOT, id)
+    return narration ? narrationFiles(id, narration) : []
+  }),
+)
 
 const problems = findAssetProblems({
-  referenced,
+  referenced: findUsedFiles(join(ROOT, 'src')),
   catalog: [...libraryAssets, ...videoCatalogs.flat()],
   scopes: ['library/', ...videoIds.map((id) => `projects/${id}/`)],
+  generated: generatedNarrations.flat(),
   publicFiles: listFiles(join(ROOT, 'public')),
   sourceFiles: listFiles(join(ROOT, 'sources')),
 })

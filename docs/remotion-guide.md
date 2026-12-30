@@ -1,189 +1,172 @@
-# Remotion の読み方: PhysicsLecture を題材に
+# Remotion の読み方: 「マンホールのふたはなぜ丸い？」を題材に
 
-サンプル動画 `PhysicsLecture` を例に、Remotion の基本をなぞる解説です。
+30 秒の縦動画 `ManholeLid` を例に、Remotion の動画がどう組み立てられているかをなぞる解説です。3D の映像、文字、声、効果音、BGM がすべて入っています。
 
-ここに出てくるコードは、時間や色を `timing.ts` や `theme/` に集める書き方です。新しい動画は、Studio で編集できるように値を JSX に直接書きます（理由と使い分けは [CLAUDE.md](../CLAUDE.md) の「書き方」）。
+![ManholeLid の 5 つの場面](preview.png)
 
-## props を差し替えて量産する
-
-同じコンポジションに別の値を流し込めば、別の動画になります。
-
-```bash
-npx remotion render PhysicsLecture out/lesson2.mp4 --props='{
-  "title": "単振り子の周期",
-  "courseLabel": "力学",
-  "courseSubLabel": "応用編",
-  "accentColor": "#ff6b6b",
-  "highlightColor": "#ffd76b"
-}'
-```
-
-JSON ファイルからも渡せます。
-
-```bash
-npx remotion render PhysicsLecture out/lesson2.mp4 --props=./props/lesson2.json
-```
-
-props は zod スキーマで検証されるため、キー名や型を間違えるとレンダリング前にエラーになります。
-
-```ts
-// src/compositions/PhysicsLecture/schema.ts
-export const physicsLectureSchema = z.object({
-  title: z.string().min(1).max(40),
-  courseLabel: z.string().max(20),
-  courseSubLabel: z.string().max(30),
-  accentColor: zColor(),
-  highlightColor: zColor(),
-})
-```
-
-`zColor()` を使うと、Studio の Props パネルにカラーピッカーが出ます。
-
-## 実例で読む: PhysicsLecture の構造
-
-「単振動の力学的エネルギー保存則」を 5 秒で紹介するカットです。左でばね振り子が振動し、右で運動方程式から保存則までが順に展開されます。
+## 全体の構造
 
 ```
-src/compositions/PhysicsLecture/
-├── PhysicsLecture.tsx    本体。全体のレイアウトと組み立て
-├── schema.ts             zod スキーマと defaultProps
-├── timing.ts             各要素が出てくるフレーム
-├── SpringMass.tsx        単振動するばね振り子（SVG）
-├── springPath.ts         ばねのジグザグ座標を生成する純関数
-├── TitleBar.tsx          タイトルと、引かれていく下線
-├── HighlightBox.tsx      結論の式を囲む枠
-├── CourseBadge.tsx       画面下部の講座ラベル
-└── formulas/
-    ├── EquationOfMotion.tsx     mẍ = −kx − mg
-    ├── TransformNote.tsx        ↓ v = dx/dt を掛けて積分
-    └── EnergyConservation.tsx   ½mv² + ½kx² + mgx = 一定
+storyboards/ManholeLid.md        絵コンテ。文言、時刻、音の正解はここ
+src/compositions/ManholeLid/
+├── ManholeLid.tsx               10 カットを時間に並べる
+├── Soundtrack.tsx               声、効果音、BGM を時間に並べる
+├── narration.ts                 ナレーションの原稿
+├── cuts/                        1 カットが 1 ファイル（CutA1 〜 CutD2）
+├── scene/                       3D の部品（ふた、穴、道路、カメラなど）
+├── text/                        文字の部品（見出し、ラベル、注記など）
+└── CLAUDE.md                    この動画だけの決まりと注意点
 ```
 
-### 時間の設計を 1 ファイルに集める
+動画は `src/Root.tsx` の `<Composition>` で登録します。尺は 900 フレーム、30fps なので 30 秒です。
 
-「何フレーム目に何が出るか」は `timing.ts` にまとめてあります。タイミング調整はここだけを触れば済みます。
+## 新しい動画の参考にする
 
-```ts
-// src/compositions/PhysicsLecture/timing.ts
-export const CUES = {
-  underline: 8,
-  equationOfMotion: 22,
-  transformNote: 40,
-  energyConservation: 58,
-  courseBadge: 88,
-} as const
+`ManholeLid` は、新しい動画を作るときの手本です。知りたいことに合わせて、次のファイルを見ます。
 
-export const TOTAL_DURATION = seconds(5)
-```
-
-`seconds()` は `src/config/video.ts` のヘルパーで、秒数をフレーム数に変換します。`durationInFrames={150}` のようなマジックナンバーを書かずに済みます。
-
-### 出現アニメーションはフックで再利用する
-
-各パーツは `delayInFrames` を受け取り、共通のフックでアニメーションします。
-
-```tsx
-// PhysicsLecture.tsx より
-const noteAnimation = useFadeInUp({
-  delayInFrames: CUES.transformNote,
-  distance: 20,
-})
-
-<div style={noteAnimation}>
-  <TransformNote fontSize={fontSize.body} accentColor={accentColor} />
-</div>
-```
-
-`useFadeInUp` は `{ opacity, transform }` を返すだけの薄いフックです（`src/animations/useFadeInUp.ts`）。中身は `spring()` の進捗値を `interpolate()` で不透明度と移動量に変換しているだけです。
-
-### 実際に振動させる
-
-ばね振り子は見た目だけのループ画像ではなく、変位を三角関数で計算しています。数式の `x` と画面の動きが対応します。
-
-```tsx
-// src/compositions/PhysicsLecture/SpringMass.tsx
-const frame = useCurrentFrame()
-const { fps } = useVideoConfig()
-
-const displacement =
-  amplitude * Math.sin((2 * Math.PI * frequency * frame) / fps)
-const massY = EQUILIBRIUM_Y + displacement
-```
-
-コイルの座標生成は `springPath.ts` に純関数として切り出してあり、巻き数を保ったまま間隔だけを伸縮させます。
-
-### 数式は自前の小さな部品で組む
-
-LaTeX ライブラリは入れていません。`src/components/math/` の 4 つの部品で組み立てています。
-
-| 部品 | 役割 |
+| 知りたいこと | 見るファイル |
 | --- | --- |
-| `MathRow` | 数式 1 行のコンテナ。フォントとベースライン揃え |
-| `Fraction` | 分数。親の font-size に対する相対サイズで組む |
-| `Sup` | 指数などの上付き文字 |
-| `Dotted` | ニュートン記法のドット（`ẍ` の点） |
+| 絵コンテと「音」の章の書き方 | `storyboards/ManholeLid.md` |
+| カットの並べ方 | `src/compositions/ManholeLid/ManholeLid.tsx` |
+| 文字と動きのある 1 カット | `src/compositions/ManholeLid/cuts/CutA2.tsx` |
+| Studio で直せる文字の部品 | `src/compositions/ManholeLid/text/Label.tsx` |
+| 3D のカメラ | `src/compositions/ManholeLid/scene/Camera.tsx` |
+| 原稿の書き方 | `src/compositions/ManholeLid/narration.ts` |
+| 声、効果音、BGM の重ね方 | `src/compositions/ManholeLid/Soundtrack.tsx` |
+| 動画ごとの決まりの残し方 | `src/compositions/ManholeLid/CLAUDE.md` |
 
-`Dotted` を自作しているのは、合成済み Unicode の `ẍ` がフォントによっては欠けるためです。点を自前で重ねることで、レンダリング環境に依存しなくなります。
+- **まねるもの**: ファイルの分け方、カット番号の付け方、値を JSX に直接書くこと、音を 1 ファイルにまとめること。
+- **まねないもの**: 色、寸法、文字の位置、3D の部品。この動画のために決めたものなので、新しい動画では絵コンテに合わせて決めます。3D が要らない動画なら `scene/` も要りません。
+- 部品は `import` せず、必要なら新しい動画のフォルダに写して直します。手本を直したときに、ほかの動画の見た目が変わるのを防ぐためです。2 本以上で同じ部品が要ると分かったら、`src/components/` に移すことを検討します。
 
-## Remotion の中核 API
+## カットを時間に並べる
 
-| API | 役割 | このリポジトリでの使用箇所 |
-| --- | --- | --- |
-| `useCurrentFrame()` | 現在のフレーム番号 | すべてのアニメーションの起点 |
-| `useVideoConfig()` | fps / 幅 / 高さ / 尺 | `SpringMass.tsx`, `useSpringIn.ts` |
-| `interpolate()` | 値の線形マッピング | `useFadeInUp.ts`, `TitleBar.tsx` |
-| `spring()` | バネ物理による自然な動き | `useSpringIn.ts` |
-| `<AbsoluteFill>` | 画面全体に重ねる | `Stage.tsx`, 各コンポジション |
-| `<Series>` | シーンを順番に並べる | `ProductPromo.tsx` |
-| `<Sequence>` | 時間をずらして表示する | `ProductPromo.tsx` |
+`<Sequence>` は、中身を `from` のフレームから `durationInFrames` のあいだだけ表示します。
+
+```tsx
+// ManholeLid.tsx
+<Sequence name="B-3 落ちる" from={11 * fps} durationInFrames={3 * fps}>
+  <CutB3 />
+</Sequence>
+```
+
+- 秒に `fps` を掛けて書くと、絵コンテの時刻とそのまま見比べられます。
+- `<Sequence>` の中では、フレーム番号が 0 から数え直されます。カットは、自分が動画の何秒目にあるかを知らなくて済みます。
+- `name` は Studio のタイムラインに出ます。絵コンテのカット番号を入れておきます。
 
 ## いちばん大事な原則
 
-**`useState` や `setTimeout` でアニメーションしてはいけません。**
+**動きは、フレーム番号から計算します。`useState` や `setTimeout` は使いません。**
 
-Remotion は各フレームを独立に、並列でレンダリングします。フレーム 100 が、フレーム 99 より先に描かれることもあります。したがって「前のフレームからの積み上げ」で状態を持つと破綻します。
+Remotion は各フレームを独立に、並列で描きます。フレーム 100 が 99 より先に描かれることもあるので、前のフレームからの積み上げで動かすと壊れます。
 
-「今何フレーム目か」から見た目を純関数的に決めるのが唯一の正解です。
+A-2 でふたが丸から四角に変わる動きは、`useCurrentFrame()` の値を `interpolate()` で変換しているだけです。
 
 ```tsx
-// NG: 状態の積み上げでアニメーションする
-const [x, setX] = useState(0)
-useEffect(() => { setX(x + 1) })
-
-// OK: フレーム番号から計算する
+// cuts/CutA2.tsx
 const frame = useCurrentFrame()
-const x = interpolate(frame, [0, 30], [0, 100])
+const roundness = interpolate(frame, [15, 36], [1, 0], {
+  ...clamp,
+  easing: Easing.inOut(Easing.cubic),
+})
 ```
 
-## props から尺を決める
+15 フレーム目までは丸（1）、36 フレーム目からは四角（0）です。`clamp` は、範囲の外で値が行き過ぎないようにする指定です。
 
-`calculateMetadata` を使うと、props の内容に応じて動画の長さを変えられます。`ProductPromo` が実例で、`features` を 1 つ増やすと自動的に尺が伸びます。
+乱数にも同じ注意が要ります。`Math.random()` はフレームごとに違う値になるので、道路の模様には、同じ種から同じ値を返す Remotion の `random()` を使っています。
+
+## 3D を描く
+
+3D は `@remotion/three` の `<ThreeCanvas>` の中に書きます。次は A-2 の抜粋です（`[...]` は省略）。
 
 ```tsx
-calculateMetadata={({ props }) => ({
-  durationInFrames: calculateTotalDuration(props),
-})}
+<ThreeCanvas width={width} height={height} shadows="percentage">
+  <Camera fov={44} position={[...]} target={[0, -0.6, 0]} />
+  <Sun />
+  <Street />
+  <Hole roundness={roundness} />
+  <Lid roundness={roundness} position={[...]} rotation={[...]} />
+</ThreeCanvas>
 ```
 
-## 共通部品
+- カメラも `useCurrentFrame()` から位置を決めます。Three.js でよく使う `useFrame()` は、再生の時間で動くので使いません。
+- ふたと穴は `roundness` ひとつで形が変わります。幅は変わらないので、「同じ 60cm の丸と四角」を正しく比べられます。
+- 寸法は `scene/dimensions.ts` にまとめ、1 を 10cm としています。
 
+### 見た目ではなく、計算で決める
+
+C-3 では、丸いふたが穴に引っかかって止まります。止まる位置は目分量ではなく、ふたと穴の寸法から求めています（`scene/jam.ts`）。このような計算だけの関数は、`scene/geometry.test.ts` でテストしています。見た目のほうは、フレームを書き出して確かめます。
+
+## 文字を Studio から直せるようにする
+
+文字の部品は `Interactive.create()` で作っています。Studio で文字を選んで、文言や色を直せます。次は抜粋で、実物には現れるときの透明度の指定もあります。
+
+```tsx
+// cuts/CutA2.tsx
+<Label name="緑ラベル" style={{ backgroundColor: '#0c6048' }}>
+  同じ60cmで作ってみよう
+</Label>
 ```
-src/
-├── config/video.ts       FPS・解像度・seconds() ヘルパー
-├── theme/
-│   ├── colors.ts         配色
-│   └── typography.ts     フォントとサイズスケール
-├── animations/
-│   ├── useSpringIn.ts    0 から 1 へ向かうバネの進捗値
-│   ├── useFadeInUp.ts    下からふわっと現れる
-│   └── useFadeOutAtEnd.ts  末尾でフェードアウトする不透明度
-└── components/
-    ├── Stage.tsx         黒地 + 末尾フェード。全コンポジションの土台
-    ├── GradientBackground.tsx
-    ├── Center.tsx
-    └── math/             数式表示の部品
+
+Studio が書き戻せるように、値は変数や別ファイルに集めず、JSX に直接書きます。
+
+## 音を付ける
+
+音は `Soundtrack.tsx` にまとめ、`@remotion/media` の `<Audio>` で置きます。
+
+```tsx
+<Audio
+  name="効果音 B-3 落下"
+  src={staticFile('library/audio/falling-whistle.mp3')}
+  from={344}
+  durationInFrames={35}
+  trimBefore={4}
+  volume={(frame) => interpolate(frame, [18, 34], [0.4, 0], clamp)}
+/>
 ```
 
-色・フォント・fps はすべて `theme/` と `config/video.ts` に集約してあります。コンポーネント側に直接書かないでください。
+| 指定 | 意味 |
+| --- | --- |
+| `from` | 鳴らし始めるフレーム |
+| `trimBefore` | 音の先頭を飛ばす長さ。無音が入っている素材で使う |
+| `durationInFrames` | 鳴らす長さ |
+| `volume` | 音量。関数にすると、途中で小さくできる。`frame` は、その音の始まりを 0 とする |
 
-`Stage` は不透明な黒を敷いた上で中身をフェードさせます。これがないと、末尾のフェードアウトで背景が白く抜けます。
+- **声**: `narration.ts` の原稿から、`npm run narration -- ManholeLid` で VOICEVOX の声を作ります。声がカットの枠をはみ出すと、`npm run check` がエラーにします。
+- **効果音と BGM**: ほかの動画でも使えるように、`public/library/audio/` に置いています。取得元とライセンスは `src/assets/library.ts` にあります。
+
+### 作って分かったこと
+
+- **音は、動きが目に見える瞬間に合わせる。** 落下は 11.2 秒に始まりますが、最初はほとんど動きません。音を 11.2 秒に置くと早すぎたので、落ちて見える 11.5 秒に遅らせました。
+- **効果音は、いちばん大きく鳴る瞬間を合わせる。** ふたがはまる音は、鳴り始めから本体の音まで約 8 フレームあります。先頭の 5 フレームを飛ばし、残りの 3 フレーム分だけ早く鳴らしています。
+- **声と重なる効果音は小さくする。** はまる音は、最初は声と同じ大きさで、声が聞き取りにくくなっていました。
+- **絵にない音は足さない。** 落ちたあとに「ガシャン」を入れましたが、ぶつかる絵がなく、合わなかったので外しました。
+- **文字は、読み切れる長さにする。** B-3 は 3 秒に対して文字が多かったので、作り始める前に絵コンテで注記を短くしました（「丸いふたでも重さは40〜50kg（直径約60cm）」→「丸いふたでも40〜50kg」）。
+
+## 確かめて、書き出す
+
+`npm run frames` は、選んだコマを 1 枚の画像に並べます。落ちる場面のように動きが速いところは、秒で細かく見ます。
+
+```bash
+npm run frames -- ManholeLid B-3
+npm run frames -- ManholeLid 11.2 11.5 11.8
+```
+
+音は `npm run measure -- ManholeLid` で測ります。声とほかの音の差が小さいところに「聴いて確かめる」と出ます。この動画では A-2、B-1、B-3 に出ますが、聴いたうえで残しています。
+
+書き出しは `npm run export -- ManholeLid` です。Remotion の音は約 -21.6 LUFS と小さめなので、割れないように頭を抑えながら、-14 LUFS 前後まで上げています。
+
+## 使っている API
+
+| API | 役割 | 使っている場所 |
+| --- | --- | --- |
+| `<Composition>` | 動画を登録する | `src/Root.tsx` |
+| `<Sequence>` | 時間をずらして表示する | `ManholeLid.tsx` |
+| `<AbsoluteFill>` | 画面全体に重ねる | `ManholeLid.tsx`、各カット |
+| `useCurrentFrame()` | いまのフレーム番号 | 各カット |
+| `useVideoConfig()` | fps、幅、高さ | `ManholeLid.tsx`、各カット |
+| `interpolate()` / `Easing` | フレーム番号を、位置や透明度に変換する | 各カット、`Soundtrack.tsx` |
+| `random()` | 毎回同じ値になる乱数 | `scene/textures.ts` |
+| `Interactive.create()` | Studio で編集できる部品を作る | `text/` |
+| `<ThreeCanvas>` | 3D を描く | 各カット |
+| `<Audio>` / `staticFile()` | `public/` の音を鳴らす | `Soundtrack.tsx` |

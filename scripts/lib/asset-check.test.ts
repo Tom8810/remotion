@@ -50,4 +50,14 @@ describe('findAssetProblems', () => {
       }),
     ).toEqual(['カタログに載っていない: public/projects/Demo/new.png'])
   })
+  it('スクリプトで作ったファイルは、カタログになくても報告しない', () => {
+    const file = 'projects/Demo/narration/A-1.wav'
+    expect(
+      findAssetProblems({
+        ...consistent,
+        generated: [file],
+        publicFiles: [...consistent.publicFiles, file],
+      }),
+    ).toEqual([])
+  })
 })
