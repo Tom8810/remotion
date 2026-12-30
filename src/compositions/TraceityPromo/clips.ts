@@ -5,7 +5,7 @@ import { staticFile } from 'remotion'
  * すべて 1920x1080 / 30fps / 無音で、素材の速度は等速のまま。
  * 早回しは Remotion 側の playbackRate で当てる。
  */
-const CLIP_FILES = {
+export const CLIP_FILES = {
   view: '01-view',
   editEnter: '02-edit-enter',
   editRewrite: '03-edit-rewrite',
@@ -20,7 +20,10 @@ const CLIP_FILES = {
   aiAnswer: '12-ai-answer',
 } as const
 
+/** public/ からの相対パス。scripts/extract-clips.sh の出力先と揃える。 */
+export const CLIP_DIR = 'TraceityPromo/clips'
+
 export type ClipName = keyof typeof CLIP_FILES
 
 export const clipSrc = (name: ClipName): string =>
-  staticFile(`TraceityPromo/clips/${CLIP_FILES[name]}.mp4`)
+  staticFile(`${CLIP_DIR}/${CLIP_FILES[name]}.mp4`)

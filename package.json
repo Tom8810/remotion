@@ -15,7 +15,10 @@
     "typecheck": "tsc --noEmit",
     "upgrade": "remotion upgrade",
     "clips": "bash scripts/extract-clips.sh",
-    "render:traceity": "remotion render TraceityPromo out/traceity-promo.mp4 --muted"
+    "render:traceity": "remotion render TraceityPromo out/traceity-promo.mp4 --muted",
+    "test": "vitest run",
+    "check:assets": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-assets.ts",
+    "check": "npm run typecheck && npm run test && npm run check:assets"
   },
   "dependencies": {
     "@remotion/cli": "4.0.552",
@@ -28,8 +31,10 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@types/node": "22.20.8",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "vitest": "5.1.2"
   }
 }
