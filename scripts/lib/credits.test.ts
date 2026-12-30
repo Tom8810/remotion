@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Asset } from '../../src/assets/types.ts'
 import { listCredits } from './credits.ts'
 
-const asset = (file: string, credit?: string): Asset => ({
+const asset = (file: string, credit: string | null): Asset => ({
   kind: 'audio',
   file,
   original: file,
@@ -17,7 +17,7 @@ describe('listCredits', () => {
     const catalog = [
       asset('a.mp3', '曲: 作者A'),
       asset('b.mp3', '曲: 作者A'),
-      asset('c.mp3'),
+      asset('c.mp3', null),
       asset('unused.mp3', '使っていない曲'),
     ]
     const voice = { speaker: '声の人', style: 'ノーマル', speed: 1 }

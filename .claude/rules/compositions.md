@@ -5,7 +5,7 @@ paths:
 
 # 動画のコードの書き方
 
-- Remotion 公式スキル（`remotion-best-practices`）に従う。
+- Remotion 公式スキル（`remotion-best-practices`）に従う。食い違うときは、絵コンテとこのファイルを優先する（カットの分け方、文字の大きさなど）。
 - 時間、スタイル、`defaultProps` は JSX に直接書く。Studio で編集できる形にするためで、「ハードコード禁止」の一般ルールより優先する。
 - 1 カットを `cuts/` の 1 ファイルにし、`<動画ID>.tsx` で `<Sequence>` に並べる。`name` はカット番号で始める。
 - 動画の埋め込みは `@remotion/media` の `<Video>`、音声は `<Audio>` を使う。音は `Soundtrack.tsx` にまとめる。

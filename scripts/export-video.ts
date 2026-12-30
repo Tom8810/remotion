@@ -3,24 +3,23 @@
  * 使い方: npm run export -- <動画ID> [ファイル名]
  *   ファイル名を省くと out/<動画ID>.mp4。すでにあるファイルは上書きしない。
  */
-import { constants, copyFileSync, existsSync, mkdirSync } from 'node:fs'
+import { copyFileSync, existsSync, linkSync, mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { assets as libraryAssets } from '../src/assets/library.ts'
-import { measureLoudness, renderMix } from './lib/audio-files.ts'
-import { nextGain } from './lib/audio-levels.ts'
+import { measureLoudness, readSamples, renderMix } from './lib/audio-files.ts'
+import { LOUDNESS_TOLERANCE_LU, searchGain } from './lib/audio-levels.ts'
 import { findUsedFiles, loadVideoCatalog } from './lib/catalog.ts'
 import { loadComposition, requireVideoId } from './lib/composition.ts'
 import { listCredits } from './lib/credits.ts'
 import { loadNarration } from './lib/narration-files.ts'
 import { run, runMain, runRemotion } from './lib/run.ts'
+import { findVoices, isVoiceMissing } from './lib/voice-check.ts'
 
 const ROOT = join(import.meta.dirname, '..')
 const USAGE = 'npm run export -- <動画ID> [ファイル名]'
 /** YouTube などの一般的な目安。 */
 const TARGET_LUFS = -14
-const TOLERANCE_LU = 0.3
-const MAX_ATTEMPTS = 5
 /** これより小さければ、音のない動画とみなす。 */
 const SILENT_LUFS = -69
 
@@ -51,75 +50,100 @@ const loudnessFilter = (gain: number): string =>
     'aresample=48000',
   ].join(',')
 
-/** 頭を抑えるぶん音量が下がるので、測りながら上げ幅を決める。 */
-const findFilter = (mix: string, original: number): string => {
-  const search = (gain: number, attempt: number): string => {
-    const filter = loudnessFilter(gain)
-    const { integrated } = measureLoudness(ROOT, mix, filter)
-    const isClose = Math.abs(integrated - TARGET_LUFS) <= TOLERANCE_LU
-    return isClose || attempt >= MAX_ATTEMPTS
-      ? filter
-      : search(nextGain(gain, integrated, TARGET_LUFS), attempt + 1)
+/** 声が欠けた動画を、完成品として出さない。 */
+const requireVoices = async (videoId: string, mix: string): Promise<void> => {
+  const samples = readSamples(ROOT, mix)
+  const missing = (await findVoices(ROOT, videoId, samples)).filter(
+    isVoiceMissing,
+  )
+  if (missing.length > 0) {
+    throw new Error(
+      `声が入っていないか、欠けています: ${missing.map(({ cut }) => cut).join('、')}\n<Soundtrack /> を置いたか、声の時刻と長さと音量（1）を確かめてください。`,
+    )
   }
-  return search(nextGain(0, original, TARGET_LUFS), 1)
 }
 
-const combine = (video: string, mix: string, output: string): void => {
+/** 音量をそろえた音を映像と合わせる。戻り値は、人に伝える音の結果。 */
+const combine = (video: string, mix: string, output: string): string => {
   const { integrated } = measureLoudness(ROOT, mix)
-  const audio =
-    integrated <= SILENT_LUFS
-      ? ['-map', '0:v:0']
-      : [
-          ...['-i', mix, '-map', '0:v:0', '-map', '1:a:0'],
-          ...['-af', findFilter(mix, integrated), '-c:a', 'aac', '-b:a', '256k'],
-        ]
+  const isSilent = integrated <= SILENT_LUFS
+  const { gain } = isSilent
+    ? { gain: 0 }
+    : searchGain(
+        (candidate) =>
+          measureLoudness(ROOT, mix, loudnessFilter(candidate)).integrated,
+        integrated,
+        TARGET_LUFS,
+      )
+  const audio = isSilent
+    ? ['-map', '0:v:0']
+    : [
+        ...['-i', mix, '-map', '0:v:0', '-map', '1:a:0'],
+        ...['-af', loudnessFilter(gain), '-c:a', 'aac', '-b:a', '256k'],
+      ]
   run(ROOT, 'ffmpeg', [
     ...['-v', 'error', '-y', '-i', video, ...audio],
     ...['-c:v', 'copy', '-movflags', '+faststart', output],
   ])
+  if (isSilent) return '音: なし（音のない動画として書き出した）'
+
+  const result = measureLoudness(ROOT, output)
+  const isOff =
+    Math.abs(result.integrated - TARGET_LUFS) > LOUDNESS_TOLERANCE_LU * 2
+  return `音量: ${result.integrated} LUFS / ピーク: ${result.peak} dBFS${isOff ? `\n注意: 目標の ${TARGET_LUFS} LUFS に届いていません。元の音が小さすぎるか、短い大きな音に偏っています。` : ''}`
 }
 
-const report = async (videoId: string, output: string): Promise<void> => {
-  const probe = run(ROOT, 'ffprobe', [
+const describeVideo = (file: string): string =>
+  run(ROOT, 'ffprobe', [
     ...['-v', 'error', '-show_entries'],
     'stream=codec_name,width,height,nb_frames:format=duration,size',
-    ...['-of', 'default=noprint_wrappers=1', output],
-  ]).stdout.toString()
-  print(`作成: ${output}\n${probe.trim()}`)
-  if (/codec_name=aac/.test(probe)) {
-    const { integrated, peak } = measureLoudness(ROOT, output)
-    print(`音量: ${integrated} LUFS / ピーク: ${peak} dBFS`)
-  }
+    ...['-of', 'default=noprint_wrappers=1', file],
+  ])
+    .stdout.toString()
+    .trim()
 
+const describeCredits = async (videoId: string): Promise<string> => {
   const narration = await loadNarration(ROOT, videoId)
   const credits = listCredits(
     findUsedFiles(join(ROOT, 'src/compositions', videoId)),
     [...libraryAssets, ...(await loadVideoCatalog(ROOT, videoId))],
     narration?.voice ?? null,
   )
-  print(
-    `\n概要欄に書くクレジット: ${credits.length > 0 ? `\n${credits.join('\n')}` : 'なし'}`,
-  )
+  return `概要欄に書くクレジット: ${credits.length > 0 ? `\n${credits.join('\n')}` : 'なし'}`
+}
+
+/** 途中で止まっても壊れたファイルが完成品の名前で残らないよう、写し終えてから名前を付ける。 */
+const publish = (finished: string, output: string): void => {
+  mkdirSync(join(ROOT, 'out'), { recursive: true })
+  const temporary = join(ROOT, `${output}.part`)
+  copyFileSync(join(ROOT, finished), temporary)
+  try {
+    // すでに同じ名前があれば失敗するので、上書きにならない。
+    linkSync(temporary, join(ROOT, output))
+  } finally {
+    rmSync(temporary)
+  }
 }
 
 await runMain(async () => {
-  const videoId = requireVideoId(ROOT, process.argv[2], USAGE)
-  const output = outputPath(videoId, process.argv[3])
+  const args = process.argv.slice(2)
+  const videoId = requireVideoId(ROOT, args, USAGE, 2)
+  const output = outputPath(videoId, args[1])
   const { durationInFrames, fps } = loadComposition(ROOT, videoId)
 
   print('検査しています')
   run(ROOT, 'npm', ['run', 'check'])
 
+  // 音は速く書き出せるので、時間のかかる映像より先に確かめる。
   print(`書き出しています（${(durationInFrames / fps).toFixed(1)} 秒の動画）`)
-  const video = `work/${videoId}/video-only.mp4`
-  mkdirSync(join(ROOT, 'work', videoId), { recursive: true })
-  runRemotion(ROOT, ['render', videoId, video, '--muted', '--crf=16'])
   const mix = renderMix(ROOT, videoId)
+  await requireVoices(videoId, mix)
+  const video = `work/${videoId}/video-only.mp4`
+  runRemotion(ROOT, ['render', videoId, video, '--muted', '--crf=16'])
 
-  // 途中で止まっても out/ に壊れたファイルを残さないよう、work/ で作ってから写す。
   const finished = `work/${videoId}/finished.mp4`
-  combine(video, mix, finished)
-  mkdirSync(join(ROOT, 'out'), { recursive: true })
-  copyFileSync(join(ROOT, finished), join(ROOT, output), constants.COPYFILE_EXCL)
-  await report(videoId, output)
+  const sound = combine(video, mix, finished)
+  const summary = `${describeVideo(finished)}\n${sound}\n\n${await describeCredits(videoId)}`
+  publish(finished, output)
+  print(`作成: ${output}\n${summary}`)
 })

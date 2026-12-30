@@ -27,6 +27,7 @@ const check = (changes: Partial<Parameters<typeof findStoryboardProblems>[0]>) =
   findStoryboardProblems({
     videoId: 'SpringSale',
     fps: 30,
+    durationInFrames: 180,
     storyboard,
     narration,
     soundtrack,
@@ -70,13 +71,11 @@ describe('findStoryboardProblems', () => {
 
   it('カットの時間からはみ出す声を見つける', () => {
     const cuts = [storyboard.cuts[0], { cut: 'B-1', from: 3, until: 5 }]
+    const checkCuts = (changed: typeof cuts, durationInFrames: number) =>
+      check({ storyboard: { ...storyboard, cuts: changed }, durationInFrames })
 
-    expect(check({ storyboard: { ...storyboard, cuts } })[0]).toContain(
-      'カットの時間',
-    )
-    expect(
-      check({ storyboard: { ...storyboard, cuts: [cuts[0]] } })[0],
-    ).toContain('「カット」にない')
+    expect(checkCuts(cuts, 150)[0]).toContain('カットの時間')
+    expect(checkCuts([cuts[0]], 90)[0]).toContain('「カット」にない')
   })
 
   it('声の置き忘れ、置きすぎ、時刻のずれを見つける', () => {
@@ -95,6 +94,28 @@ describe('findStoryboardProblems', () => {
     expect(check({ soundtrack: `<>${a}${audio('B-1', '')}</>` })[0]).toContain(
       '0.00 秒',
     )
+  })
+
+  it('絵コンテと動画の尺の違いを見つける', () => {
+    expect(check({ durationInFrames: 120 })[0]).toContain('4 秒')
+  })
+
+  it('時刻が決まらない置き方と、原稿から消した声の置き残しを見つける', () => {
+    const a = audio('A-1', 'from={0.2 * fps}')
+    const b = audio('B-1', 'from={105}')
+    const nested = `<Sequence from={90}>${audio('B-1', 'from={15}')}</Sequence>`
+
+    expect(check({ soundtrack: `<>${a}${nested}</>` })[0]).toContain(
+      '<Sequence> の外',
+    )
+    expect(
+      check({ soundtrack: `<>${a}${audio('B-1', '{...late}')}</>` })[0],
+    ).toContain('読み取れない')
+    expect(
+      check({ soundtrack: `<>${a}${b}${audio('C-1', 'from={1}')}</>` }),
+    ).toEqual([
+      '原稿にない声を Soundtrack.tsx に置いている: projects/SpringSale/narration/C-1.wav',
+    ])
   })
 
   it('絵コンテや、ナレーションの章がないことを見つける', () => {

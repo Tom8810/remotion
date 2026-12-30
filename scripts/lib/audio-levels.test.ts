@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest'
 import {
   compareWithVoice,
   findSilences,
-  nextGain,
   parseLoudness,
+  searchGain,
 } from './audio-levels.ts'
 
 const RATE = 1000
+const FPS = 10
 const tone = (seconds: number, amplitude: number, hertz = 100): Float32Array =>
   Float32Array.from(
     { length: seconds * RATE },
@@ -24,23 +25,48 @@ describe('compareWithVoice', () => {
   it('声の平均と、ほかの音のいちばん大きいところの差を返す', () => {
     const effect = join(tone(1, 0.05, 230), tone(1, 0.25, 230))
     const mix = join(tone(1, 0), add(voice, effect))
-    const result = compareWithVoice(mix, voice, 1, RATE)
+    const result = compareWithVoice(mix, voice, 1, RATE, FPS)
 
     expect(result.differenceInDb).toBeCloseTo(6, 0)
     expect(result.at).toBeCloseTo(2)
   })
 
   it('声だけなら、差は無限大になる', () => {
-    expect(compareWithVoice(voice, voice, 0, RATE).differenceInDb).toBe(
+    expect(compareWithVoice(voice, voice, 0, RATE, FPS).differenceInDb).toBe(
       Number.POSITIVE_INFINITY,
     )
+  })
+
+  it('声が入っていないことと、途中で切れていることが分かる', () => {
+    const missing = compareWithVoice(tone(3, 0.1, 230), voice, 0, RATE, FPS)
+    const cut = compareWithVoice(tone(1, 0.5), voice, 0, RATE, FPS)
+    const afterEnd = compareWithVoice(tone(1, 0.5), voice, 5, RATE, FPS)
+
+    expect(missing.gain).toBeCloseTo(0, 1)
+    expect(cut.gain).toBeCloseTo(0.5, 1)
+    expect(afterEnd.gain).toBe(0)
+    expect(compareWithVoice(voice, voice, 0, RATE, FPS).gain).toBeCloseTo(1)
+  })
+
+  it('フレームに丸めて置かれた声も、正しい位置で比べる', () => {
+    const mix = join(tone(1, 0), voice)
+
+    expect(
+      compareWithVoice(mix, voice, 1.04, RATE, FPS).differenceInDb,
+    ).toBeGreaterThan(40)
+  })
+
+  it('無音の声はエラーにする', () => {
+    expect(() =>
+      compareWithVoice(voice, tone(1, 0), 0, RATE, FPS),
+    ).toThrow('無音')
   })
 
   it('声の間が長くても、声の平均は小さくならない', () => {
     const paused = join(tone(1, 0.5), tone(2, 0), tone(1, 0.5))
     const mix = add(paused, tone(4, 0.25, 230))
 
-    expect(compareWithVoice(mix, paused, 0, RATE).differenceInDb).toBeCloseTo(
+    expect(compareWithVoice(mix, paused, 0, RATE, FPS).differenceInDb).toBeCloseTo(
       6,
       0,
     )
@@ -71,9 +97,23 @@ describe('parseLoudness', () => {
   })
 })
 
-describe('nextGain', () => {
-  it('目標との差だけ動かし、上げすぎない', () => {
-    expect(nextGain(8, -14.5, -14)).toBeCloseTo(8.5)
-    expect(nextGain(0, -60, -14)).toBe(20)
+describe('searchGain', () => {
+  it('頭を抑えて小さくなるぶんを、測りながら補う', () => {
+    const result = searchGain((gain) => -22 + gain * 0.9, -22, -14)
+
+    expect(result.integrated).toBeGreaterThanOrEqual(-14.3)
+    expect(result.gain).toBeGreaterThan(8)
+  })
+
+  it('上げても近づかないときは、上げ幅を増やし続けない', () => {
+    const result = searchGain(() => -16.5, -15.4, -14)
+
+    expect(result).toEqual({ gain: expect.closeTo(1.4), integrated: -16.5 })
+  })
+
+  it('小さすぎる音は、上限で止める', () => {
+    const result = searchGain((gain) => -55 + gain, -55, -14)
+
+    expect(result).toEqual({ gain: 20, integrated: -35 })
   })
 })

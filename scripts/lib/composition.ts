@@ -2,12 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { listDirectories } from './files.ts'
-import {
-  findElements,
-  type JsxElementAttributes,
-  readFrames,
-  readText,
-} from './jsx.ts'
+import { findElements, readFrames, readText } from './jsx.ts'
 
 export type CompositionInfo = {
   readonly fps: number
@@ -22,15 +17,15 @@ export const parseComposition = (
   videoId: string,
 ): CompositionInfo => {
   const element = findElements(rootSource, 'Composition').find(
-    ({ id }) => readText(id) === videoId,
+    ({ attributes }) => readText(attributes.id) === videoId,
   )
   if (!element) {
     throw new Error(`src/Root.tsx に登録されていません: ${videoId}`)
   }
 
-  const read = (name: keyof CompositionInfo & keyof JsxElementAttributes) => {
+  const read = (name: keyof CompositionInfo): number => {
     // <Composition> には fps の変数がないので、数字だけの式を許す。
-    const value = readFrames(element[name], Number.NaN)
+    const value = readFrames(element.attributes[name], Number.NaN)
     if (value === null || !(value > 0)) {
       throw new Error(
         `src/Root.tsx の ${videoId} の ${name} は、数字で直接書いてください`,
@@ -46,13 +41,15 @@ export const parseComposition = (
   }
 }
 
-/** 引数の動画 ID が、実在する動画のものかを確かめる。 */
+/** 1 つ目の引数が、実在する動画の ID かを確かめる。引数が多すぎるときも止める。 */
 export const requireVideoId = (
   root: string,
-  value: string | undefined,
+  args: readonly string[],
   usage: string,
+  maxArguments = 1,
 ): string => {
-  if (!value) throw new Error(`使い方: ${usage}`)
+  const [value] = args
+  if (!value || args.length > maxArguments) throw new Error(`使い方: ${usage}`)
   const videoIds = listDirectories(join(root, 'src/compositions'))
   if (!videoIds.includes(value)) {
     throw new Error(

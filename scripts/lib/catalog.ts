@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 
 import type { Asset } from '../../src/assets/types.ts'
 import { listFiles } from './files.ts'
-import { findStaticFiles } from './static-files.ts'
+import { findStaticFiles } from './jsx.ts'
 
 /** 動画だけの素材カタログを読む。なければ空。 */
 export const loadVideoCatalog = async (

@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 
 const MAX_OUTPUT_BYTES = 1024 ** 3
-const ERROR_LINES = 15
+const ERROR_LINES = 40
 
 type Output = { readonly stdout: Buffer; readonly stderr: string }
 
@@ -23,12 +23,15 @@ export const run = (
   }
   const stderr = result.stderr.toString()
   if (result.status !== 0) {
-    const tail = `${result.stdout.toString()}\n${stderr}`
-      .trim()
-      .split('\n')
-      .slice(-ERROR_LINES)
-      .join('\n')
-    throw new Error(`${command} が失敗しました\n${tail}`)
+    const lines = `${result.stdout.toString()}\n${stderr}`.trim().split('\n')
+    const omitted = lines.length - ERROR_LINES
+    throw new Error(
+      [
+        `${command} ${args.slice(0, 2).join(' ')} が失敗しました`,
+        ...(omitted > 0 ? [`（先頭の ${omitted} 行は省略）`] : []),
+        ...lines.slice(-ERROR_LINES),
+      ].join('\n'),
+    )
   }
   return { stdout: result.stdout, stderr }
 }

@@ -40,7 +40,7 @@ bash scripts/import-asset.sh sources/library/audio/<原本> <内容がわかる�
 
 - `description`: 次に選ぶ人が、開かずに選べるように書く。音は「何の音か、どう聞こえるか、鳴り始めから本体の音までの長さ」。
 - `origin.url` と `origin.license`: 素材本体は Git に入らないので、集め直す手がかりになる。推測で書かず、分からなければ人に聞く。
-- `origin.credit`: 表記が必要な素材だけ。概要欄にそのまま貼れる文にする。
+- `origin.credit`: 表記が必要なら、概要欄にそのまま貼れる文。不要なら `null`。
 
 ## 終わりの条件
 

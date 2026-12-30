@@ -22,11 +22,11 @@ const PORTRAIT_WIDTH = 360
 const LANDSCAPE_WIDTH = 640
 
 await runMain(async () => {
-  const [target, ...times] = process.argv.slice(2)
-  const videoId = requireVideoId(ROOT, target, USAGE)
+  const args = process.argv.slice(2)
+  const videoId = requireVideoId(ROOT, args, USAGE, Number.POSITIVE_INFINITY)
   const video = loadComposition(ROOT, videoId)
   const cuts = loadStoryboard(ROOT, videoId)?.cuts ?? []
-  const chosen = resolveFrames(times, { ...video, cuts })
+  const chosen = resolveFrames(args.slice(1), { ...video, cuts })
 
   // 前のコマが混ざらないよう、このスクリプトが作ったフォルダだけを空にする。
   const directory = `work/${videoId}/frames`

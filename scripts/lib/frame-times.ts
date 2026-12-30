@@ -73,7 +73,8 @@ export const resolveFrames = (
       frame,
       cut:
         cuts.find(
-          ({ from, until }) => frame >= from * fps && frame < until * fps,
+          ({ from, until }) =>
+            frame >= Math.round(from * fps) && frame < Math.round(until * fps),
         )?.cut ?? null,
     }))
 }

@@ -31,7 +31,7 @@ export const defaultVoice: Voice = {
 }
 
 export type Narration = {
-  /** 声が決まるまでは null。 */
+  /** 声を作る直前まで null。書いたら npm run narration で作る（作るまで検査が通らない）。 */
   readonly voice: Voice | null
   readonly lines: readonly NarrationLine[]
 }

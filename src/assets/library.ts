@@ -15,6 +15,7 @@ import type { Asset } from './types'
  *       type: 'external',
  *       url: 'https://example.com/videos/12345',
  *       license: 'Example License（商用可・クレジット不要）',
+ *       credit: null,
  *     },
  *     width: 3840,
  *     height: 2160,
@@ -33,6 +34,7 @@ export const assets: readonly Asset[] = [
       url: 'https://soundeffect-lab.info/sound/button/mp3/decision34.mp3',
       license:
         '効果音ラボ利用規約（商用可・クレジット不要・ファイルの再配布不可・Content ID 登録不可）',
+      credit: null,
     },
     durationInSeconds: 1.0,
   },
@@ -47,6 +49,7 @@ export const assets: readonly Asset[] = [
       url: 'https://soundeffect-lab.info/sound/various/mp3/iron-door-close1.mp3',
       license:
         '効果音ラボ利用規約（商用可・クレジット不要・ファイルの再配布不可・Content ID 登録不可）',
+      credit: null,
     },
     durationInSeconds: 1.22,
   },
@@ -61,6 +64,7 @@ export const assets: readonly Asset[] = [
       url: 'https://soundeffect-lab.info/sound/anime/mp3/hyun1.mp3',
       license:
         '効果音ラボ利用規約（商用可・クレジット不要・ファイルの再配布不可・Content ID 登録不可）',
+      credit: null,
     },
     durationInSeconds: 2.54,
   },
@@ -75,6 +79,7 @@ export const assets: readonly Asset[] = [
       url: 'https://soundeffect-lab.info/sound/machine/mp3/giant-robot-down1.mp3',
       license:
         '効果音ラボ利用規約（商用可・クレジット不要・ファイルの再配布不可・Content ID 登録不可）',
+      credit: null,
     },
     durationInSeconds: 3.31,
   },
@@ -89,6 +94,7 @@ export const assets: readonly Asset[] = [
       url: 'https://soundeffect-lab.info/sound/battle/mp3/machine-hit1.mp3',
       license:
         '効果音ラボ利用規約（商用可・クレジット不要・ファイルの再配布不可・Content ID 登録不可）',
+      credit: null,
     },
     durationInSeconds: 1.01,
   },
@@ -103,6 +109,7 @@ export const assets: readonly Asset[] = [
       url: 'https://soundeffect-lab.info/sound/various/mp3/drum-roll1.mp3',
       license:
         '効果音ラボ利用規約（商用可・クレジット不要・ファイルの再配布不可・Content ID 登録不可）',
+      credit: null,
     },
     durationInSeconds: 9.61,
   },
@@ -117,6 +124,7 @@ export const assets: readonly Asset[] = [
       url: 'https://dova-s.jp/bgm/detail/12361',
       license:
         'DOVA-SYNDROME 音源利用ライセンス（商用可・クレジットは原則不要・Content ID 登録不可）',
+      credit: null,
     },
     durationInSeconds: 116.33,
   },

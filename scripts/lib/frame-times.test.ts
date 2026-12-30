@@ -29,6 +29,20 @@ describe('resolveFrames', () => {
     expect(frames(['5', '1.5', '1.5'])).toEqual([45, 150])
   })
 
+  it('小数の誤差があっても、カットの最初のコマに前のカットの名前を付けない', () => {
+    const cuts = [
+      { cut: 'A-1', from: 0, until: 8.3 },
+      { cut: 'B-1', from: 8.3, until: 10 },
+    ]
+    const [first] = resolveFrames(['B-1'], {
+      fps: 30,
+      durationInFrames: 300,
+      cuts,
+    })
+
+    expect(first).toEqual({ frame: 249, cut: 'B-1' })
+  })
+
   it('絵コンテがない動画では、全体から均等に選ぶ', () => {
     const chosen = frames([], [])
 

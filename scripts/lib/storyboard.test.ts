@@ -48,6 +48,22 @@ describe('parseStoryboard', () => {
     expect(parseStoryboard(withoutSound).narration).toBeNull()
   })
 
+  it('コメントの中の古い表は読まない', () => {
+    const old = '<!--\n## カット\n\n| 番号 | 時間 |\n| --- | --- |\n| Z-1 | 0:00-0:01 |\n-->\n'
+
+    expect(parseStoryboard(old + storyboard).cuts).toHaveLength(2)
+  })
+
+  it('区切りのない表、番号の重複、逆順の時間、60 秒以上の秒はエラーにする', () => {
+    const change = (from: string, to: string) => () =>
+      parseStoryboard(storyboard.replace(from, to))
+
+    expect(change('| --- | --- | --- | --- |\n', '')).toThrow('区切り')
+    expect(change('| B-1 |', '| A-1 |')).toThrow('2 行')
+    expect(change('0:00-0:03', '0:03-0:00')).toThrow('A-1')
+    expect(change('0:00-0:03', '0:00-0:75')).toThrow('A-1')
+  })
+
   it('時刻が読めない行と、必要な列がない表はエラーにする', () => {
     expect(() =>
       parseStoryboard(storyboard.replace('0:00-0:03', '最初')),

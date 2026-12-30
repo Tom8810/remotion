@@ -26,7 +26,8 @@ const readSection = (
   markdown: string,
   title: string,
 ): readonly string[] | null => {
-  const lines = markdown.split(/\r?\n/)
+  // ひな形の説明や、コメントにした古い表は読まない。
+  const lines = markdown.replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/)
   const start = lines.findIndex(
     (line) => headingLevel(line) > 0 && line.replace(/^#+ /, '').trim() === title,
   )
@@ -59,35 +60,44 @@ const readTable = (
 
   const rest = section.slice(start)
   const end = rest.findIndex((line) => !line.trim().startsWith('|'))
-  const [header, , ...body] = end === -1 ? rest : rest.slice(0, end)
+  const [header, separator, ...body] = end === -1 ? rest : rest.slice(0, end)
+  if (!separator || !/^[\s|:-]+$/.test(separator)) {
+    throw new Error(`「${title}」の表の 2 行目に、| --- | の区切りがありません`)
+  }
   const columns = splitCells(header)
   const missing = required.filter((name) => !columns.includes(name))
   if (missing.length > 0) {
     throw new Error(`「${title}」の表に列がありません: ${missing.join('、')}`)
   }
-  return body.map((line) => {
+  const rows: readonly Row[] = body.map((line) => {
     const cells = splitCells(line)
     return Object.fromEntries(columns.map((name, i) => [name, cells[i] ?? '']))
   })
+  const repeated = rows.find(
+    (row, i) => rows.findIndex(({ 番号 }) => 番号 === row.番号) !== i,
+  )
+  if (repeated) {
+    throw new Error(`「${title}」に同じ番号が 2 行あります: ${repeated.番号}`)
+  }
+  return rows
 }
 
 const toSeconds = (minutes: string, seconds: string): number =>
   Number(minutes) * 60 + Number(seconds)
 
+const CUT_TIME =
+  /^(\d+):([0-5]?\d(?:\.\d+)?)\s*[-–〜~]\s*(\d+):([0-5]?\d(?:\.\d+)?)$/
+
 const parseCut = (row: Row): Cut => {
-  const match = /^(\d+):(\d+(?:\.\d+)?)\s*[-–〜~]\s*(\d+):(\d+(?:\.\d+)?)$/.exec(
-    row.時間,
-  )
-  if (!match) {
+  const match = CUT_TIME.exec(row.時間)
+  const from = match ? toSeconds(match[1], match[2]) : 0
+  const until = match ? toSeconds(match[3], match[4]) : 0
+  if (until <= from) {
     throw new Error(
-      `「カット」の ${row.番号}: 時間は 0:03-0:06 の形で書いてください`,
+      `「カット」の ${row.番号}: 時間は 0:03-0:06 の形で書いてください（いまは「${row.時間}」）`,
     )
   }
-  return {
-    cut: row.番号,
-    from: toSeconds(match[1], match[2]),
-    until: toSeconds(match[3], match[4]),
-  }
+  return { cut: row.番号, from, until }
 }
 
 const parseSeconds = (row: Row, column: string): number => {
