@@ -1,4 +1,5 @@
-import { interpolate, OffthreadVideo, useCurrentFrame, useVideoConfig } from 'remotion'
+import { Video } from '@remotion/media'
+import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion'
 
 import type { ClipName } from '../clips'
 import { clipSrc } from '../clips'
@@ -70,14 +71,14 @@ export const ClipVideo: React.FC<ClipVideoProps> = ({
   )
 
   return (
-    <OffthreadVideo
+    <Video
       src={clipSrc(clip)}
       trimBefore={Math.round(trimBeforeInSeconds * fps)}
       playbackRate={playbackRate}
+      objectFit="cover"
       style={{
         width: '100%',
         height: '100%',
-        objectFit: 'cover',
         transform: `scale(${current.scale}) translate(${(0.5 - current.x) * 100}%, ${(0.5 - current.y) * 100}%)`,
       }}
     />
