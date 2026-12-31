@@ -128,4 +128,64 @@ export const assets: readonly Asset[] = [
     },
     durationInSeconds: 116.33,
   },
+  {
+    kind: 'audio',
+    file: 'library/audio/page-flip.mp3',
+    original: 'library/audio/ページをめくる1.mp3',
+    description:
+      '紙を 1 枚めくる短い音。頭の 0.6 秒は小さく、そのあと「パラッ」と鳴る',
+    origin: {
+      type: 'external',
+      url: 'https://soundeffect-lab.info/sound/various/mp3/page1.mp3',
+      license:
+        '効果音ラボ利用規約（商用可・クレジット不要・ファイルの再配布不可・Content ID 登録不可）',
+      credit: null,
+    },
+    durationInSeconds: 0.88,
+  },
+  {
+    kind: 'audio',
+    file: 'library/audio/coins-jingle.mp3',
+    original: 'library/audio/お金がジャラジャラ.mp3',
+    description:
+      '硬貨が「ジャラジャラ」と鳴る音。0.2 秒から 1.3 秒まで続き、余韻は短い',
+    origin: {
+      type: 'external',
+      url: 'https://soundeffect-lab.info/sound/various/mp3/money1.mp3',
+      license:
+        '効果音ラボ利用規約（商用可・クレジット不要・ファイルの再配布不可・Content ID 登録不可）',
+      credit: null,
+    },
+    durationInSeconds: 1.72,
+  },
+  {
+    kind: 'audio',
+    file: 'library/audio/newspaper-snap.mp3',
+    original: 'library/audio/新聞紙を広げる.mp3',
+    description:
+      '新聞紙を勢いよく広げる音。頭の 1.1 秒は小さく、1.2 秒で「バサッ」と大きく鳴る',
+    origin: {
+      type: 'external',
+      url: 'https://soundeffect-lab.info/sound/various/mp3/newspaper-take1.mp3',
+      license:
+        '効果音ラボ利用規約（商用可・クレジット不要・ファイルの再配布不可・Content ID 登録不可）',
+      credit: null,
+    },
+    durationInSeconds: 1.63,
+  },
+  {
+    kind: 'audio',
+    file: 'library/audio/mysterious-piano-synth-bgm.mp3',
+    original: 'library/audio/銀色都市の秘密.mp3',
+    description:
+      'BGM「銀色都市の秘密」（蒲鉾さちこ）。シンセとピアノのミステリアスな曲。頭の 1 秒が大きめで、そのあとは落ち着く。繰り返し再生できる',
+    origin: {
+      type: 'external',
+      url: 'https://opentracks.com/bgm/detail/17202',
+      license:
+        'OpenTracks（旧 DOVA-SYNDROME）音源利用ライセンス（商用可・クレジットは原則不要・Content ID 登録不可）',
+      credit: null,
+    },
+    durationInSeconds: 99.25,
+  },
 ]
