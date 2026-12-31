@@ -130,6 +130,51 @@ export const assets: readonly Asset[] = [
   },
   {
     kind: 'audio',
+    file: 'library/audio/cash-register-ding.mp3',
+    original: 'library/audio/金額表示.mp3',
+    description:
+      'レジの清算の音。頭から鳴り、1 秒ほどで消える',
+    origin: {
+      type: 'external',
+      url: 'https://soundeffect-lab.info/sound/anime/mp3/amount-display1.mp3',
+      license:
+        '効果音ラボ利用規約（商用可・クレジット不要・ファイルの再配布不可・Content ID 登録不可）',
+      credit: null,
+    },
+    durationInSeconds: 1.86,
+  },
+  {
+    kind: 'audio',
+    file: 'library/audio/long-wind-chime.mp3',
+    original: 'library/audio/きらきら輝く2.mp3',
+    description:
+      'ウインドチャイムの長い「きらきら」。高い音が中心で、9 秒あたりがいちばん大きい',
+    origin: {
+      type: 'external',
+      url: 'https://soundeffect-lab.info/sound/anime/mp3/shine2.mp3',
+      license:
+        '効果音ラボ利用規約（商用可・クレジット不要・ファイルの再配布不可・Content ID 登録不可）',
+      credit: null,
+    },
+    durationInSeconds: 13.78,
+  },
+  {
+    kind: 'audio',
+    file: 'library/audio/glass-chime.mp3',
+    original: 'library/audio/決定ボタンを押す16.mp3',
+    description:
+      'ガラスのような短い音。頭から鳴り、0.7 秒ほどで消える',
+    origin: {
+      type: 'external',
+      url: 'https://soundeffect-lab.info/sound/button/mp3/decision16.mp3',
+      license:
+        '効果音ラボ利用規約（商用可・クレジット不要・ファイルの再配布不可・Content ID 登録不可）',
+      credit: null,
+    },
+    durationInSeconds: 1.66,
+  },
+  {
+    kind: 'audio',
     file: 'library/audio/page-flip.mp3',
     original: 'library/audio/ページをめくる1.mp3',
     description:
